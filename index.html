@@ -141,10 +141,11 @@
       "name": "SLING",
       "url": "https://chatstupidity.com/webswing.html",
       "image": "https://chatstupidity.com/img/webswing.png",
-      "description": "Swing across a generated Manhattan skyline, chain momentum between buildings, explore rooftops, unlock original suits, and play Casual, Escape, or Hangout modes.",
+      "description": "Swing across a generated Manhattan skyline, chain momentum between buildings, explore rooftops, unlock original suits, and play Casual, Escape, or Hangout modes. Also playable in VR on Meta Quest.",
       "gamePlatform": [
         "Web Browser",
-        "Desktop"
+        "Desktop",
+        "Meta Quest (VR)"
       ],
       "applicationCategory": "Game"
     },      
@@ -346,6 +347,38 @@ header{
 .liminal{background:linear-gradient(135deg,#B8E6FF,#9BF57A);}
 .deepfield{background:linear-gradient(135deg,#DFF6FF,#7DB7D8);}
 .updraft{ background:linear-gradient(135deg,#FFB347,#FF7043);}
+
+/* diagonal corner banner (SLING: playable in VR) */
+.vr-ribbon{
+  position:absolute;
+  top:38px;
+  right:-62px;
+  width:250px;
+  transform:rotate(45deg);
+  background:var(--yellow);
+  color:var(--black);
+  text-align:center;
+  padding:9px 0 8px;
+  border-top:3px solid var(--black);
+  border-bottom:3px solid var(--black);
+  box-shadow:0 6px 0 rgba(0,0,0,0.25);
+  font-size:15px;
+  font-weight:900;
+  letter-spacing:3px;
+  line-height:1;
+  z-index:3;
+  pointer-events:none;
+}
+.vr-ribbon small{
+  display:block;
+  margin-top:4px;
+  font-size:9px;
+  letter-spacing:2px;
+}
+.card p.vr-note{
+  margin-top:10px;
+  font-size:15px;
+}
 
 .badge{
   position:absolute;
@@ -699,6 +732,16 @@ footer{
     box-shadow:18px 18px 0 rgba(0,0,0,0.35);
   }
 
+  .vr-ribbon{
+    top:56px;
+    right:-86px;
+    width:360px;
+    padding:14px 0 12px;
+    font-size:24px;
+  }
+  .vr-ribbon small{font-size:13px}
+  .card p.vr-note{font-size:26px}
+
   .badge{
     position:relative;
     display:inline-block;
@@ -945,6 +988,7 @@ footer{
     onclick="trackGameClick('SLING')">
 
     <div class="badge">SWING NOW</div>
+    <div class="vr-ribbon" aria-hidden="true">NOW IN VR<small>META QUEST</small></div>
 
     <div class="card-content">
 
@@ -958,6 +1002,9 @@ footer{
       <p>
         Swing across a generated Manhattan at sunset.
         No missions. No health bar. Just momentum, rooftops, and two webs.
+      </p>
+      <p class="vr-note">
+        🥽 Now playable in VR: open it in the Meta Quest Browser and swing with both hands.
       </p>
 
       <div class="play">

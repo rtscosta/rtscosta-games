@@ -151,6 +151,30 @@
     padding:6px 12px;background:var(--red);color:var(--paper);font-size:10px;
     font-weight:700;letter-spacing:1.4px;pointer-events:none}
   @media (orientation:portrait){ body.touch #rotate{display:block} }
+
+  /* ---- VR (Meta Quest): only shown when the browser can open a headset session ---- */
+  #vrBox{display:none;margin:22px auto 0;max-width:640px;padding:14px 16px 12px;text-align:left;
+    background:rgba(20,12,26,.55);border:2px solid rgba(246,236,226,.35);border-left:5px solid var(--red)}
+  body.vrcap #vrBox{display:block}
+  body.vrcap #menu{align-items:flex-start;overflow-y:auto;padding:22px 0 26px}
+  .vrhead{font-size:13px;font-weight:700;letter-spacing:3px;color:var(--paper)}
+  .vrhead .vrtag{display:inline-block;margin-right:8px;padding:3px 7px;background:var(--red);
+    color:var(--paper);letter-spacing:2px}
+  .vrtxt{margin:8px 0 4px;font-size:11px;line-height:1.6;letter-spacing:.4px;opacity:.9}
+  .vrtxt b{color:#ffd9a8}
+  .vrset{display:flex;flex-wrap:wrap;gap:4px 18px}
+  .vrset .tlabel{margin-top:10px;margin-bottom:6px}
+  .vrrow{display:flex;gap:6px}
+  .vbtn{padding:7px 12px;cursor:pointer;user-select:none;
+    border:2px solid rgba(246,236,226,.55);background:rgba(20,12,26,.45);color:var(--paper);
+    font:700 10px/1 ui-monospace,monospace;letter-spacing:2px;transition:all .15s}
+  .vbtn:hover{border-color:var(--paper)}
+  .vbtn.on{background:var(--paper);color:var(--ink);border-color:var(--paper)}
+  .vrkeys{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 18px;margin-top:12px;
+    font-size:10px;letter-spacing:.6px;line-height:1.5;opacity:.88}
+  .vrkeys b{display:inline-block;min-width:118px;color:#ffd9a8}
+  #vrMsg{margin-top:8px;font-size:10px;letter-spacing:1px;color:#ff9d8a}
+  @media (max-width:560px){ .vrkeys{grid-template-columns:1fr} }
 </style>
 </head>
 <body>
@@ -200,6 +224,37 @@
       <div class="tbtn" data-t="generator">GENERATOR</div>
       <div class="tbtn" data-t="mix">MIX</div>
     </div>
+    <div id="vrBox">
+      <div class="vrhead"><span class="vrtag">VR</span>META QUEST READY</div>
+      <div class="vrtxt">
+        Choose a world, then tap a mode: the game opens straight in your headset.
+        Once inside, press <b>Y</b> on the left controller to leave VR and come back to this menu.
+      </div>
+      <div class="vrset">
+        <div><div class="tlabel">PLAY ON</div><div class="vrrow">
+          <div class="vbtn" data-vr="want" data-v="1">HEADSET</div>
+          <div class="vbtn" data-vr="want" data-v="0">SCREEN</div></div></div>
+        <div><div class="tlabel">TURNING</div><div class="vrrow">
+          <div class="vbtn" data-vr="turn" data-v="snap">SNAP</div>
+          <div class="vbtn" data-vr="turn" data-v="smooth">SMOOTH</div></div></div>
+        <div><div class="tlabel">COMFORT VIGNETTE</div><div class="vrrow">
+          <div class="vbtn" data-vr="vig" data-v="1">ON</div>
+          <div class="vbtn" data-vr="vig" data-v="0">OFF</div></div></div>
+      </div>
+      <div class="vrkeys">
+        <div><b>RIGHT TRIGGER</b> right web (hold)</div>
+        <div><b>LEFT TRIGGER</b> left web (hold)</div>
+        <div><b>POINT</b> each web goes where that hand points</div>
+        <div><b>RIGHT STICK ← →</b> turn</div>
+        <div><b>A</b> first / third person</div>
+        <div><b>B</b> nearest rooftop</div>
+        <div><b>X</b> change suit</div>
+        <div><b>Y</b> back to this menu</div>
+        <div><b>LEFT STICK CLICK</b> next world</div>
+        <div><b>RIGHT STICK CLICK</b> ride the train</div>
+      </div>
+      <div id="vrMsg"></div>
+    </div>
     <div class="hint" id="menuHint">PRESS M ANY TIME TO COME BACK HERE &nbsp;·&nbsp; N CYCLES THE WORLD</div>
   </div>
 </div>
@@ -248,6 +303,13 @@ var scene = new THREE.Scene();
 var camera = new THREE.PerspectiveCamera(76, 1, 0.1, 3000);
 
 var clamp = function(v,a,b){ return v<a?a:(v>b?b:v); };
+/* phones and headsets get the shorter view distance + thicker fog */
+function liteGfx(){ return !!touchDevice || !!(VR && VR.on); }
+function applyGfx(){
+  VIEW = (MAP.floating || MAP.mixed) ? (liteGfx() ? 9 : 12) : (liteGfx() ? 11 : 16);
+  scene.fog.density = SKY.dens * (liteGfx() ? 1.35 : 1);
+  lastCell.i = 1e9;
+}
 var rand = Math.random;
 
 /* ============================ time of day ============================ */
@@ -959,7 +1021,7 @@ function loadMap(name){
   water.visible = (MAP.ground !== false);
   fitChamber();
   FLOAT = !!MAP.floating;
-  VIEW = (MAP.floating || MAP.mixed) ? (touchDevice ? 9 : 12) : (touchDevice ? 11 : 16);
+  VIEW = (MAP.floating || MAP.mixed) ? (liteGfx() ? 9 : 12) : (liteGfx() ? 11 : 16);
   water.position.set(0, 0, LEN*0.45);
   for (var i=0; i<NPAL; i++) signs[i].visible = SHOWSIGNS;
   setBeams(!!MAP.floating);
@@ -1161,7 +1223,7 @@ function applyTime(t){
   bounce.color.setHex(SKY.bounce);    bounce.intensity = SKY.bounceI;
 
   scene.fog.color.setHex(SKY.haze);   scene.fog.density = SKY.dens;
-  if (touchDevice) scene.fog.density = SKY.dens * 1.35;
+  if (liteGfx()) scene.fog.density = SKY.dens * 1.35;
   scene.background.setHex(SKY.haze);
 
   if (sky.material.map) sky.material.map.dispose();
@@ -1740,7 +1802,12 @@ function rayCity(o, d, maxD){
 }
 
 var _aimO = new THREE.Vector3(), _aimD = new THREE.Vector3();
-function aimRay(){
+function aimRay(w){
+  if (VR.on){
+    /* in the headset each web goes where its own hand points */
+    if (!vrAim(w === webs[1] ? 'left' : 'right', _aimO, _aimD)) return null;
+    return rayCity(_aimO, _aimD, MAXWEB);
+  }
   _aimD.set(mouse.x, mouse.y, 0.5).unproject(camera);
   _aimO.copy(camera.position);
   _aimD.sub(_aimO).normalize();
@@ -1748,7 +1815,7 @@ function aimRay(){
 }
 function fireWeb(w){
   if (w.live || w.out) return;
-  var hit = aimRay();
+  var hit = aimRay(w);
   var hand = P[w.hand].p;
   w.grow = 0; w.out = true; w.rail = -1;
   /* did the aim ray land on the train instead? then ride it */
@@ -1787,6 +1854,7 @@ function updateWebs(dt){
       if (w.grow >= 1 && !w.miss){
         w.live = true;
         w.len = P[w.hand].p.distanceTo(w.anchor);
+        if (VR.on) vrBuzz(w === webs[0] ? 'right' : 'left', 0.4, 30);
       }
     } else if (w.miss){
       w.grow -= 4*dt;
@@ -2144,8 +2212,7 @@ function setTouch(on){
   mouse.x = 0; mouse.y = 0; lookMouse.x = 0; lookMouse.y = 0;
   if (crossEl) centreCross();
   if (on && document.pointerLockElement) document.exitPointerLock();
-  VIEW = on ? 11 : 16;
-  scene.fog.density = on ? 0.0046 : 0.0034;
+  applyGfx();
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, on ? 1.5 : 2));
   lastCell.i = 1e9;
 }
@@ -2227,7 +2294,11 @@ canvas.addEventListener('pointercancel', endLook);
 var helpEl = document.getElementById('help');
 window.addEventListener('keydown', function(e){
   var k = e.code;
-  if (k === 'KeyM' && !keys.m){ keys.m = true; if (inMenu){ if (MODE) startMode(MODE); } else openMenu(); }
+  if (k === 'KeyM' && !keys.m){
+    keys.m = true;
+    if (VR.on) exitVR();
+    else if (inMenu){ if (MODE) startMode(MODE); } else openMenu();
+  }
   if (k === 'Space') e.preventDefault();
   if (inMenu) return;
   if (k === 'Space'){ if (!keys.sp){ keys.sp = true; webs[0].held = true; fireWeb(webs[0]); } }
@@ -2238,11 +2309,7 @@ window.addEventListener('keydown', function(e){
   if (k === 'KeyH') helpEl.classList.toggle('dim');
   if (k === 'KeyT' && !keys.t){ keys.t = true; setTouch(!touchDevice); }
   if (k === 'KeyX' && !keys.x){ keys.x = true; applySkin(skinIdx + 1); }
-  if (k === 'KeyN' && !keys.n){
-    keys.n = true;
-    var order = ['day','sunset','neon','comic','generator','mix'];
-    setTime(order[(order.indexOf(TIME) + 1) % order.length]);
-  }
+  if (k === 'KeyN' && !keys.n){ keys.n = true; cycleWorld(); }
   if (k === 'ArrowLeft' || k === 'ArrowRight' || k === 'ArrowUp' || k === 'ArrowDown'){ e.preventDefault(); keys[k] = true; }
 });
 window.addEventListener('keyup', function(e){
@@ -2258,6 +2325,10 @@ window.addEventListener('keyup', function(e){
   keys[k] = false;
 });
 function toggleCam(){ firstPerson = !firstPerson; headGroup.visible = !firstPerson; }
+function cycleWorld(){
+  var order = ['day','sunset','neon','comic','generator','mix'];
+  setTime(order[(order.indexOf(TIME) + 1) % order.length]);
+}
 
 function bindBtn(el, w){
   var id = null;
@@ -2338,6 +2409,7 @@ function toSpawn(){
 function drown(){
   splashEl.classList.add('on');
   splashUntil = performance.now() + 700;
+  if (VR.on) vrBuzz(null, 0.6, 90);
   toSpawn();
 }
 function checkWater(){
@@ -2360,6 +2432,7 @@ function lerpAngle(a, b, t){
   return a + d*t;
 }
 function updateCamera(dt){
+  if (VR.on){ updateCameraVR(dt); return; }
   var vel = velocity(CHEST, _v);
   var sp = Math.sqrt(vel.x*vel.x + vel.z*vel.z);
   var now = performance.now();
@@ -2459,7 +2532,7 @@ function updateHud(dt){
     } else if (FLOAT){
       var td = nearestTrain(c.x, c.z);
       modeInfoEl.textContent = td >= 0
-        ? 'TRAIN ' + Math.round(td) + 'M — WEB ONTO IT, OR PRESS L' : '';
+        ? 'TRAIN ' + Math.round(td) + 'M — WEB ONTO IT, OR ' + (VR.on ? 'CLICK R-STICK' : 'PRESS L') : '';
       modeInfoEl.style.color = '#9ef4ff';
     } else modeInfoEl.textContent = '';
 
@@ -2467,14 +2540,15 @@ function updateHud(dt){
     if (HUNT.caught > 0){ st = 'CAUGHT — BACK AT SPAWN'; warn = true; }
     else if (performance.now() < splashUntil){ st = 'SPLASH — BACK TO SPAWN'; warn = true; }
     else if (webs[0].live || webs[1].live) st = 'SWINGING';
-    else if (sp < 1.6) st = touchDevice ? 'CRUMPLED — TAP RESET' : 'CRUMPLED — PRESS R';
+    else if (sp < 1.6) st = VR.on ? 'CRUMPLED — PRESS B' : (touchDevice ? 'CRUMPLED — TAP RESET' : 'CRUMPLED — PRESS R');
     else if (!landAt(c.x, c.z)) { st = 'NO ANCHORS OVER WATER'; warn = true; }
     else st = 'FALLING';
     stateEl.textContent = st;
     stateEl.classList.toggle('warn', warn);
+    if (VR.on) drawWrist();
   }
   aimT += dt;
-  if (aimT > 0.09){ aimT = 0; crossEl.classList.toggle('hot', !!aimRay()); }
+  if (aimT > 0.09 && !VR.on){ aimT = 0; crossEl.classList.toggle('hot', !!aimRay()); }
 }
 
 /* ============================ modes ============================ */
@@ -2956,6 +3030,7 @@ function stepRocks(dt){
 function hurtPlayer(amount, dirV){
   if (iFrame > 0) return;
   PHP -= amount; iFrame = 1.15; hurtT = 0.45;
+  if (VR.on) vrBuzz(null, 0.9, 140);
   if (dirV){
     _nd.copy(dirV); _nd.y = Math.abs(_nd.y) + 6;
     if (_nd.lengthSq() > 1e-6){ _nd.normalize().multiplyScalar(16); addImpulse(P, _nd, SUB); }
@@ -3206,10 +3281,417 @@ function setTime(t){
     (function(el){
       el.addEventListener('pointerdown', function(e){
         e.preventDefault(); e.stopPropagation();
+        if (vrWanted()) return;            /* the headset needs a real click: see below */
         startMode(el.getAttribute('data-m'));
+      });
+      el.addEventListener('click', function(e){
+        if (!vrWanted()) return;
+        e.preventDefault(); e.stopPropagation();
+        enterVR(el.getAttribute('data-m'));
       });
     })(cards[i]);
   }
+})();
+
+/* ============================ VR · WebXR (Meta Quest) ============================ */
+/* Pick a mode on the 2D menu and the game opens in the headset. Y leaves VR and
+   brings the menu back. The DOM HUD cannot be seen inside the headset, so VR gets
+   its own: a panel on the left wrist, a one-off controls card, and head-locked
+   veils for the comfort vignette, damage and splash. */
+var VR = {
+  ok:false, on:false, want:false, saved:null,
+  turn:'snap', vignette:true,
+  session:null, prevFP:false,
+  prev:{left:[], right:[]},
+  snapReady:true, turning:false, vig:0, introUntil:0
+};
+var IS_HEADSET = /OculusBrowser|Quest|Pico/i.test(navigator.userAgent || '');
+(function loadVRPrefs(){
+  try {
+    var s = JSON.parse(localStorage.getItem('sling.vr') || '{}');
+    if (s.turn === 'snap' || s.turn === 'smooth') VR.turn = s.turn;
+    if (s.vignette === false) VR.vignette = false;
+    if (s.want === true || s.want === false) VR.saved = s.want;
+  } catch(err){}
+})();
+function saveVRPrefs(){
+  try { localStorage.setItem('sling.vr', JSON.stringify({turn:VR.turn, vignette:VR.vignette, want:VR.want})); }
+  catch(err){}
+}
+function vrWanted(){ return VR.ok && VR.want; }
+
+renderer.xr.enabled = true;
+renderer.xr.setReferenceSpaceType('local');   /* origin = your eyes when VR starts */
+
+/* the rig is "you": it rides the ragdoll; the headset moves the camera inside it */
+var vrRig = new THREE.Group();
+scene.add(vrRig);
+
+/* ---- panels drawn on a 2D canvas ---- */
+var MONO = 'ui-monospace,Menlo,Consolas,monospace';
+function makePanel(W, H, metres, order){
+  var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  var tex = new THREE.CanvasTexture(cv);
+  tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false;
+  var mesh = new THREE.Mesh(new THREE.PlaneGeometry(metres, metres*H/W),
+    new THREE.MeshBasicMaterial({map:tex, transparent:true, depthTest:false, depthWrite:false, fog:false}));
+  mesh.renderOrder = order; mesh.frustumCulled = false;
+  return {cv:cv, ctx:cv.getContext('2d'), tex:tex, mesh:mesh, W:W, H:H};
+}
+function roundRect(c, x, y, w, h, r){
+  c.beginPath(); c.moveTo(x + r, y);
+  c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
+  c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
+}
+function panelBar(c, x, y, w, label, f, col){
+  c.font = '700 18px ' + MONO; c.fillStyle = 'rgba(246,236,226,.85)';
+  c.fillText(label, x, y, w);
+  c.fillStyle = 'rgba(20,12,26,.8)'; c.fillRect(x, y + 8, w, 18);
+  c.fillStyle = col; c.fillRect(x + 2, y + 10, Math.max(0, (w - 4)*clamp(f, 0, 1)), 14);
+}
+
+/* wrist HUD: the same numbers as the screen HUD, read straight off it */
+var wrist = makePanel(512, 448, 0.16, 1002);
+wrist.mesh.position.set(0, 0.075, 0.03);
+wrist.mesh.rotation.x = -0.75;               /* tilted up toward your eyes */
+function drawWrist(){
+  var c = wrist.ctx, W = wrist.W, H = wrist.H, x = 34, mw = W - 68;
+  c.clearRect(0, 0, W, H);
+  c.fillStyle = 'rgba(23,16,33,.86)'; roundRect(c, 4, 4, W - 8, H - 8, 26); c.fill();
+  c.fillStyle = '#e0313c'; c.fillRect(4, 30, 8, H - 60);
+  c.textBaseline = 'alphabetic';
+  c.fillStyle = '#f6ece2'; c.font = '700 92px ' + MONO;
+  var k = kphEl.textContent; c.fillText(k, x, 104);
+  var kw = c.measureText(k).width;
+  c.font = '700 26px ' + MONO; c.globalAlpha = 0.8; c.fillText('KM/H', x + kw + 10, 104); c.globalAlpha = 1;
+  c.font = '700 24px ' + MONO;
+  c.fillText('ALT ' + altEl.textContent + 'M · TOP ' + topEl.textContent, x, 146, mw);
+  c.fillStyle = '#ffd9a8'; c.fillText(hoodEl.textContent, x, 180, mw);
+  var y = 216;
+  if (modeInfoEl.textContent){
+    c.font = '700 20px ' + MONO; c.fillStyle = modeInfoEl.style.color || '#ffd9a8';
+    c.fillText(modeInfoEl.textContent, x, y, mw); y += 34;
+  }
+  c.font = '700 22px ' + MONO;
+  c.fillStyle = stateEl.classList.contains('warn') ? '#ff9d8a' : '#f6ece2';
+  c.fillText(stateEl.textContent, x, y, mw); y += 34;
+  if (MODE === 'boss'){
+    panelBar(c, x, y, mw, 'HEALTH', PHP/PHPMAX, '#5fd08a'); y += 52;
+    if (bossBarEl.classList.contains('on')){
+      panelBar(c, x, y, mw, bossNameEl.textContent, (parseFloat(bossFillEl.style.width) || 0)/100,
+               bossFillEl.style.background || '#e0313c');
+    }
+  }
+  c.font = '700 17px ' + MONO; c.fillStyle = 'rgba(246,236,226,.62)';
+  c.fillText('TRIGGERS WEBS · A CAMERA · B ROOFTOP', x, H - 50, mw);
+  c.fillText('X SUIT · Y MENU · STICK CLICK WORLD / TRAIN', x, H - 24, mw);
+  wrist.tex.needsUpdate = true;
+}
+
+/* controls card, floating in front of you for the first few seconds */
+var intro = makePanel(1024, 600, 1.15, 1003);
+intro.mesh.position.set(0, -0.12, -1.35);
+intro.mesh.visible = false;
+vrRig.add(intro.mesh);
+function drawIntro(){
+  var c = intro.ctx, W = intro.W, H = intro.H;
+  c.clearRect(0, 0, W, H);
+  c.fillStyle = 'rgba(246,236,226,.95)'; roundRect(c, 6, 6, W - 12, H - 12, 30); c.fill();
+  c.fillStyle = '#e0313c'; c.fillRect(6, 40, 12, H - 80);
+  c.textBaseline = 'alphabetic';
+  c.fillStyle = '#e0313c'; c.font = '700 54px ' + MONO; c.fillText('SLING · VR', 52, 92);
+  c.fillStyle = '#171021'; c.font = '700 22px ' + MONO;
+  c.fillText('You are a ragdoll. Webs are your only way to move.', 52, 136);
+  var rows = [
+    ['RIGHT TRIGGER', 'right web (hold)', 'LEFT TRIGGER', 'left web (hold)'],
+    ['POINT', 'aim that hand', 'RIGHT STICK', VR.turn === 'snap' ? 'snap turn' : 'smooth turn'],
+    ['A', 'first / third person', 'B', 'nearest rooftop'],
+    ['X', 'change suit', 'Y', 'back to the menu'],
+    ['L-STICK CLICK', 'next world', 'R-STICK CLICK', 'ride the train']
+  ];
+  for (var i=0; i<rows.length; i++){
+    var y = 206 + i*62, r = rows[i];
+    c.font = '700 24px ' + MONO; c.fillStyle = '#e0313c';
+    c.fillText(r[0], 52, y); c.fillText(r[2], 540, y);
+    c.font = '400 24px ' + MONO; c.fillStyle = '#171021';
+    c.fillText(r[1], 52, y + 28, 440); c.fillText(r[3], 540, y + 28, 440);
+  }
+  c.font = '700 20px ' + MONO; c.fillStyle = 'rgba(23,16,33,.7)';
+  c.fillText('Speed, health and these buttons are on your left wrist.', 52, H - 36);
+  intro.tex.needsUpdate = true;
+}
+
+/* ---- head-locked veils: comfort vignette, damage, splash ---- */
+function veilTexture(){
+  var S = 256, cv = document.createElement('canvas'); cv.width = cv.height = S;
+  var c = cv.getContext('2d');
+  var g = c.createRadialGradient(S/2, S/2, S/2*0.30, S/2, S/2, S/2*0.60);
+  g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(255,255,255,1)');
+  c.fillStyle = g; c.fillRect(0, 0, S, S);
+  return new THREE.CanvasTexture(cv);
+}
+var veilTex = veilTexture(), veilGeo = new THREE.PlaneGeometry(1, 1), VEIL_Z = 0.2;
+function makeVeil(color, map, order){
+  var m = new THREE.Mesh(veilGeo, new THREE.MeshBasicMaterial({color:color, map:map, transparent:true,
+    opacity:1, depthTest:false, depthWrite:false, fog:false}));
+  m.position.z = -VEIL_Z; m.renderOrder = order; m.frustumCulled = false; m.visible = false;
+  camera.add(m);
+  return m;
+}
+var vigVeil = makeVeil(0x000000, veilTex, 1000);
+var hurtVeil = makeVeil(0xbe0f19, veilTex, 1001); hurtVeil.scale.set(1.2, 1.2, 1);
+var splashVeil = makeVeil(0x14325a, null, 1001); splashVeil.scale.set(3, 3, 1);
+splashVeil.material.opacity = 0.85;
+
+/* ---- controllers: a glove, a short pointer, and a dot where the web would land ---- */
+var vrCtl = [];
+var dotGeo = new THREE.SphereGeometry(1, 10, 8);
+for (var vci=0; vci<2; vci++){
+  (function(i){
+    var ray = renderer.xr.getController(i), grip = renderer.xr.getControllerGrip(i);
+    vrRig.add(ray); vrRig.add(grip);
+    var stub = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0), new THREE.Vector3(0,0,-0.6)]),
+      new THREE.LineBasicMaterial({color:0xf6ece2, transparent:true, opacity:0.8, fog:false}));
+    ray.add(stub);
+    var glove = new THREE.Mesh(sphGeo, matC);            /* the suit's glove colour */
+    glove.scale.set(0.045, 0.04, 0.065);
+    grip.add(glove);
+    var dot = new THREE.Mesh(dotGeo, new THREE.MeshBasicMaterial({color:0xffffff, transparent:true,
+      opacity:0.9, depthTest:false, depthWrite:false, fog:false}));
+    dot.renderOrder = 999; dot.visible = false; dot.frustumCulled = false;
+    scene.add(dot);
+    var H = {ray:ray, grip:grip, stub:stub, dot:dot, hand:null};
+    ray.addEventListener('connected', function(e){
+      H.hand = e.data && e.data.handedness;
+      if (H.hand === 'left') grip.add(wrist.mesh);
+    });
+    ray.addEventListener('disconnected', function(){
+      if (wrist.mesh.parent === grip) grip.remove(wrist.mesh);
+      H.hand = null; dot.visible = false;
+    });
+    vrCtl.push(H);
+  })(vci);
+}
+function vrHand(name){
+  for (var i=0; i<vrCtl.length; i++) if (vrCtl[i].hand === name) return vrCtl[i];
+  return null;
+}
+var _vq = new THREE.Quaternion();
+function vrAim(name, o, d){
+  var H = vrHand(name);
+  if (!H || !H.ray.visible) return false;
+  H.ray.getWorldPosition(o);
+  H.ray.getWorldQuaternion(_vq);
+  d.set(0, 0, -1).applyQuaternion(_vq).normalize();
+  return true;
+}
+function vrBuzz(hand, amount, ms){
+  if (!VR.session) return;
+  var srcs = VR.session.inputSources;
+  for (var i=0; i<srcs.length; i++){
+    var s = srcs[i];
+    if (hand && s.handedness !== hand) continue;
+    var h = s.gamepad && s.gamepad.hapticActuators && s.gamepad.hapticActuators[0];
+    if (h && h.pulse){ try { h.pulse(amount, ms); } catch(err){} }
+  }
+}
+
+/* ---- buttons (xr-standard mapping: 0 trigger, 1 grip, 3 stick click, 4 A/X, 5 B/Y) ---- */
+function vrInput(dt){
+  if (!VR.session) return;
+  var srcs = VR.session.inputSources;
+  VR.turning = false;
+  for (var i=0; i<srcs.length; i++){
+    var s = srcs[i], g = s.gamepad, side = s.handedness;
+    if (!g || (side !== 'left' && side !== 'right')) continue;
+    var right = side === 'right', prev = VR.prev[side], b = g.buttons, now = [];
+    for (var k=0; k<6; k++) now[k] = !!(b[k] && b[k].pressed);
+    var down = function(n){ return now[n] && !prev[n]; };
+    var up = function(n){ return !now[n] && prev[n]; };
+    var web = right ? webs[0] : webs[1];
+
+    if (down(0)){ web.held = true; fireWeb(web); }
+    if (up(0)){ web.held = false; cutWeb(web); }
+    if (right){
+      if (down(4)) toggleCam();
+      if (down(5)) respawn();
+      if (down(3)) toTrain();
+      var ax = g.axes.length >= 4 ? g.axes[2] : (g.axes[0] || 0);
+      if (VR.turn === 'snap'){
+        if (VR.snapReady && Math.abs(ax) > 0.7){ yaw -= (ax > 0 ? 1 : -1)*Math.PI/6; VR.snapReady = false; }
+        if (Math.abs(ax) < 0.35) VR.snapReady = true;
+      } else if (Math.abs(ax) > 0.15){
+        yaw -= (ax - (ax > 0 ? 0.15 : -0.15))/0.85 * 2.0 * dt;
+        VR.turning = true;
+      }
+    } else {
+      if (down(4)) applySkin(skinIdx + 1);
+      if (down(5)){ exitVR(); return; }
+      if (down(3)) cycleWorld();
+    }
+    VR.prev[side] = now;
+  }
+}
+
+/* ---- camera: the rig follows the ragdoll; only yaw is ours, the head does the rest ---- */
+function updateCameraVR(dt){
+  var vel = velocity(CHEST, _v);
+  var sp = Math.sqrt(vel.x*vel.x + vel.z*vel.z);
+  _fwd.set(-Math.sin(yaw), 0, -Math.cos(yaw));
+  if (firstPerson){
+    _want.copy(P[HEAD].p).addScaledVector(_fwd, 0.05);
+  } else {
+    var dist = 5.2 + Math.min(sp*0.05, 2.6);
+    _want.copy(P[CHEST].p).addScaledVector(_fwd, -dist).addScaledVector(_up, 1.0);
+  }
+  if (!camInit){ camPos.copy(_want); camInit = true; }
+  /* move with the body first, then smooth out only the wobble — no lag at speed */
+  camPos.addScaledVector(vel, dt);
+  camPos.lerp(_want, 1 - Math.exp(-dt*(firstPerson ? 16 : 8)));
+  if (!firstPerson){
+    _b.subVectors(camPos, P[CHEST].p);
+    var cd = _b.length();
+    if (cd > 0.2){
+      _b.divideScalar(cd);
+      var hit = rayCity(P[CHEST].p, _b, cd);
+      if (hit) camPos.copy(P[CHEST].p).addScaledVector(_b, Math.max(0.8, P[CHEST].p.distanceTo(hit) - 0.4));
+    }
+    if (camPos.y < 0.9) camPos.y = 0.9;
+  }
+  vrRig.position.copy(camPos);
+  vrRig.rotation.set(0, yaw, 0);
+}
+
+/* ---- per-frame VR extras: aim dots, veils, intro card ---- */
+var _vo = new THREE.Vector3(), _vd = new THREE.Vector3();
+function vrUpdate(dt){
+  var now = performance.now();
+  for (var i=0; i<vrCtl.length; i++){
+    var H = vrCtl[i];
+    if (!H.hand || !H.ray.visible){ H.dot.visible = false; continue; }
+    H.ray.getWorldPosition(_vo); H.ray.getWorldQuaternion(_vq);
+    _vd.set(0, 0, -1).applyQuaternion(_vq).normalize();
+    var hit = rayCity(_vo, _vd, MAXWEB);
+    if (hit){
+      var dd = _vo.distanceTo(hit);
+      H.dot.position.copy(hit);
+      H.dot.scale.setScalar(Math.max(0.04, dd*0.009));
+      H.dot.visible = true;
+      H.stub.material.color.setHex(0xe0313c);
+    } else {
+      H.dot.visible = false;
+      H.stub.material.color.setHex(0xf6ece2);
+    }
+  }
+  /* comfort vignette: the view narrows with speed (and while smooth-turning) */
+  var kph = velocity(CHEST, _v).length()*3.6;
+  var target = VR.vignette ? Math.min(1, clamp((kph - 45)/170, 0, 1)*0.9 + (VR.turning ? 0.35 : 0)) : 0;
+  VR.vig += (target - VR.vig)*(1 - Math.exp(-dt*5));
+  if (VR.vig > 0.02){
+    var hole = VEIL_Z*Math.tan((75 - 40*VR.vig)*Math.PI/180);   /* clear radius, in metres */
+    var size = hole/0.30*2;                                    /* the texture is clear to 30% */
+    vigVeil.scale.set(size, size, 1);
+    vigVeil.visible = true;
+  } else vigVeil.visible = false;
+
+  var ho = (MODE === 'boss' && hurtT > 0) ? Math.min(0.55, hurtT) : 0;
+  hurtVeil.material.opacity = ho; hurtVeil.visible = ho > 0;
+  splashVeil.visible = now < splashUntil;
+
+  if (now < VR.introUntil){
+    intro.mesh.visible = true;
+    intro.mesh.material.opacity = clamp((VR.introUntil - now)/1000, 0, 1);
+  } else intro.mesh.visible = false;
+}
+
+/* ---- entering and leaving the headset ---- */
+var vrMsgEl = document.getElementById('vrMsg');
+function enterVR(mode){
+  if (VR.session || !navigator.xr) return;
+  vrMsgEl.textContent = '';
+  navigator.xr.requestSession('immersive-vr').then(function(session){
+    VR.session = session;
+    session.addEventListener('end', onVREnd);
+    return renderer.xr.setSession(session).then(function(){
+      try {                                 /* cheaper edges: Quest fixed foveation */
+        var L = session.renderState.baseLayer;
+        if (L && 'fixedFoveation' in L) L.fixedFoveation = 1;
+      } catch(err){}
+      VR.on = true;
+      VR.prev = {left:[], right:[]}; VR.snapReady = true; VR.vig = 0;
+      vrRig.add(camera);
+      camera.position.set(0, 0, 0); camera.quaternion.identity();
+      VR.prevFP = firstPerson;
+      firstPerson = true; headGroup.visible = false;
+      startMode(mode);
+      applyGfx();                           /* shorter view + thicker fog for the headset */
+      drawIntro(); drawWrist();
+      VR.introUntil = performance.now() + 11000;
+    });
+  }).catch(function(err){
+    if (VR.session){ try { VR.session.end(); } catch(e2){} }
+    VR.session = null;
+    vrMsgEl.textContent = 'COULD NOT START VR — ' + ((err && err.message) || err || 'unknown error');
+  });
+}
+function exitVR(){
+  if (VR.session){ var r = VR.session.end(); if (r && r.catch) r.catch(function(){}); }
+}
+function onVREnd(){
+  var was = VR.on;
+  VR.session = null; VR.on = false; VR.turning = false;
+  vrRig.remove(camera);
+  camera.position.set(0, 0, 0); camera.quaternion.identity(); camera.scale.set(1, 1, 1);
+  for (var i=0; i<vrCtl.length; i++) vrCtl[i].dot.visible = false;
+  intro.mesh.visible = false;
+  if (!was) return;
+  firstPerson = VR.prevFP; headGroup.visible = !firstPerson;
+  applyGfx();
+  openMenu();
+  setTimeout(resize, 0);                 /* three.js restores the canvas size first */
+}
+
+/* ---- menu panel ---- */
+function refreshVRUI(){
+  var b = document.querySelectorAll('#vrBox .vbtn');
+  for (var i=0; i<b.length; i++){
+    var k = b[i].getAttribute('data-vr'), v = b[i].getAttribute('data-v'), on = false;
+    if (k === 'want') on = (v === '1') === VR.want;
+    if (k === 'turn') on = v === VR.turn;
+    if (k === 'vig') on = (v === '1') === VR.vignette;
+    b[i].classList.toggle('on', on);
+  }
+  var mh = document.getElementById('menuHint');
+  if (mh && VR.ok){
+    mh.textContent = VR.want ? 'TAP A MODE TO START IN THE HEADSET · Y ON THE LEFT CONTROLLER BRINGS YOU BACK'
+      : (touchDevice ? 'TAP A MODE TO PLAY · TAP MENU ANY TIME TO COME BACK'
+                     : 'PRESS M ANY TIME TO COME BACK HERE · N CYCLES THE WORLD');
+  }
+}
+(function wireVRMenu(){
+  var b = document.querySelectorAll('#vrBox .vbtn');
+  for (var i=0; i<b.length; i++){
+    (function(el){
+      el.addEventListener('click', function(e){
+        e.preventDefault(); e.stopPropagation();
+        var k = el.getAttribute('data-vr'), v = el.getAttribute('data-v');
+        if (k === 'want') VR.want = (v === '1');
+        if (k === 'turn') VR.turn = v;
+        if (k === 'vig') VR.vignette = (v === '1');
+        saveVRPrefs(); refreshVRUI();
+      });
+    })(b[i]);
+  }
+  if (!navigator.xr || !navigator.xr.isSessionSupported) return;
+  navigator.xr.isSessionSupported('immersive-vr').then(function(ok){
+    /* phones can report "VR" too (cardboard), but the game needs two controllers */
+    if (!ok || (touchDevice && !IS_HEADSET)) return;
+    VR.ok = true;
+    VR.want = (VR.saved !== null) ? VR.saved : IS_HEADSET;
+    document.body.classList.add('vrcap');
+    refreshVRUI();
+  }).catch(function(){});
 })();
 
 /* ============================ loop ============================ */
@@ -3230,12 +3712,13 @@ function menuCamera(dt){
   camera.lookAt(_mc);
 }
 
-function frame(now){
-  requestAnimationFrame(frame);
+function frame(){
+  var now = performance.now();
   var dt = Math.min((now - prev)/1000, 0.05);
   prev = now;
 
   if (!inMenu){
+    if (VR.on) vrInput(dt);
     updateWebs(dt);
     acc += dt;
     var steps = 0;
@@ -3248,7 +3731,7 @@ function frame(now){
   if (now > splashUntil && splashEl.className) splashEl.classList.remove('on');
 
   var cx, cz;
-  if (inMenu){ menuCamera(dt); cx = camera.position.x; cz = camera.position.z; }
+  if (inMenu){ if (!VR.on) menuCamera(dt); cx = camera.position.x; cz = camera.position.z; }
   else { cx = P[HIPS].p.x; cz = P[HIPS].p.z; }
 
   WORLDT += dt;
@@ -3279,20 +3762,23 @@ function frame(now){
     beacons[1].material.color.setRGB(b1, b1*0.14, b1*0.14);
   }
   waterNorm.offset.set(wt*0.006, wt*0.004);
-  glitter.position.x = camera.position.x;
-  glitter.position.z = camera.position.z;
-  sky.position.copy(camera.position);
+  if (VR.on) camera.getWorldPosition(_camW); else _camW.copy(camera.position);
+  glitter.position.x = _camW.x;
+  glitter.position.z = _camW.z;
+  sky.position.copy(_camW);
 
   if (!inMenu){
     drawFigure();
     updateCamera(dt);
+    if (VR.on) vrUpdate(dt);
     drawWebs();
     updateHud(dt);
     if (now > hideHelp) helpEl.classList.add('dim');
   }
   renderer.render(scene, camera);
 }
-requestAnimationFrame(frame);
+var _camW = new THREE.Vector3();
+renderer.setAnimationLoop(frame);   /* the headset has its own frame clock; this follows it */
 
 })();
 </script>
