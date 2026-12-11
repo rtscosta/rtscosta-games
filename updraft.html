@@ -61,6 +61,13 @@ button{font:inherit;color:inherit}
 .travelgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .travelgrid .ghost{text-align:left;padding:10px 12px;font-size:14.5px}
 .mapopen{margin-top:10px;width:100%}
+.vrtag{display:inline-block;margin-right:10px;padding:1px 8px;border-radius:4px;background:var(--sun);color:var(--btn-ink);font-size:.8em;vertical-align:2px}
+.vrlede{font-size:14.5px;line-height:1.5;color:var(--muted);margin:0 0 10px;max-width:46ch}
+.vrlede b{color:var(--ink);font-weight:600}
+.vrh4{margin:16px 0 10px;font-family:var(--display);font-weight:600;font-size:18px;letter-spacing:.02em}
+#vrSec .keys{font-size:14px}
+#vrSec .keys + .vrlede{margin-top:14px}
+#vrMsg{font-size:14px;color:var(--danger);min-height:1.2em}
 .credits{margin-top:auto;padding-top:26px;font-size:12.5px;line-height:1.5;color:rgba(205,191,174,.75);max-width:44ch}
 .credits a{color:inherit}
 
@@ -223,6 +230,39 @@ body.touchplay #prompt{display:none}
     <h1>Updraft<span>Golden hour over the harbor</span></h1>
     <p class="lede" id="lede">Swing between towers, run straight up the glass, and keep your feet out of the water.</p>
     <button class="primary" id="play">Start swinging</button>
+
+    <div class="section" id="vrSec" hidden>
+      <h3><span class="vrtag">VR</span>Play on Meta Quest</h3>
+      <p class="vrlede">Set things up here, then press <b>Start in VR</b> (or pick a fast travel spot). Inside the headset, press <b>Y</b> on the left controller to come back to this screen for the map, fast travel and settings.</p>
+      <label class="setting">Play on
+        <select id="vrWant"><option value="vr">Headset (VR)</option><option value="screen">Screen</option></select>
+      </label>
+      <label class="setting">Camera in VR
+        <select id="vrCam"><option value="third">Third person</option><option value="first">First person</option></select>
+      </label>
+      <label class="setting">Turning
+        <select id="vrTurn"><option value="snap">Snap</option><option value="smooth">Smooth</option></select>
+      </label>
+      <label class="setting">Comfort vignette
+        <select id="vrVig"><option value="on">On</option><option value="off">Off</option></select>
+      </label>
+      <h4 class="vrh4">Controller buttons</h4>
+      <div class="keys">
+        <kbd>Left stick</kbd><span>Run toward where you look, steer in the air, climb on walls</span>
+        <kbd>Left grip (hold)</kbd><span>Sprint on the ground, dive in the air</span>
+        <kbd>Right stick ← →</kbd><span>Turn (snap or smooth)</span>
+        <kbd>Right trigger (hold)</kbd><span>Shoot a web and swing. Let go to launch. Near enemies: attack</span>
+        <kbd>Right grip</kbd><span>Point your right hand, then zip there. Also webs getaway cars, helicopters and robbers, and goes through doors</span>
+        <kbd>A</kbd><span>Jump. On a wall, kick off it. On “!”, dodge</span>
+        <kbd>Left trigger</kbd><span>Attack. Keep pressing for combos</span>
+        <kbd>B</kbd><span>Web yank: pull an enemy to you</span>
+        <kbd>X</kbd><span>Switch between golden hour and night</span>
+        <kbd>Y</kbd><span>Pause: leave VR and come back to this screen</span>
+        <kbd>Right stick click</kbd><span>Third person / first person</span>
+      </div>
+      <p class="vrlede">Look at your left wrist for speed, health, the minimap and chase updates. The controllers buzz when a punch is coming: press A to dodge.</p>
+      <div id="vrMsg" role="status" aria-live="polite"></div>
+    </div>
 
     <div class="section" id="travel">
       <h3>Fast travel</h3>
@@ -410,6 +450,7 @@ const store = {
 function mulberry32(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
 
 const isTouch = matchMedia('(pointer: coarse)').matches;
+const IS_HEADSET = /OculusBrowser|Quest|Pico/i.test(navigator.userAgent || '');   // standalone VR headset browser
 const SAFE = /[?&]safe\b/.test(location.search);
 const settings = {
   quality: SAFE ? 'low' : store.get('quality3', isTouch ? 'low' : 'medium'),
@@ -446,7 +487,7 @@ const nextFrame = () => new Promise(r => requestAnimationFrame(() => r()));
 const canvas = $('#c');
 let renderer;
 try {
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: IS_HEADSET, powerPreference: 'high-performance', stencil: false });
 } catch (e) {
   window.__bootFail && window.__bootFail('Your browser could not start 3D graphics (WebGL). Try Chrome, Edge or Firefox, and make sure hardware acceleration is turned on in the browser settings.');
   throw e;
@@ -468,6 +509,10 @@ canvas.addEventListener('webglcontextlost', e => {
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(70, innerWidth/innerHeight, 0.3, 14000);
 scene.add(camera);
+// where the eye really is in the world. Same as camera.position on screen; in VR the camera
+// sits inside a rig, so camera.position is local and this is the one to use.
+const EYE = new V3();
+function syncEye(){ if (camera.parent && camera.parent !== scene) camera.getWorldPosition(EYE); else EYE.copy(camera.position); }
 
 // ---------------------------------------------------------------- shared GLSL
 const SUN = new V3(-0.62, 0.2, 0.76).normalize();
@@ -581,7 +626,10 @@ const skyMat = new THREE.ShaderMaterial({
   fragmentShader: `varying vec3 vDir; uniform float time; uniform float uNight;
 #define NIGHTV uNight
  ${GLSL_NOISE} ${GLSL_SKY}
-    void main(){ vec3 rd = normalize(vDir); vec3 c = skyBase(rd, true); c = skyClouds(rd, c, time); gl_FragColor = vec4(c, 1.0); }`,
+    void main(){ vec3 rd = normalize(vDir); vec3 c = skyBase(rd, true); c = skyClouds(rd, c, time); gl_FragColor = vec4(c, 1.0);
+      #include <tonemapping_fragment>
+      #include <encodings_fragment>
+    }`,
   side: THREE.BackSide, depthWrite: false, depthTest: true, fog: false
 });
 const sky = new THREE.Mesh(new THREE.SphereGeometry(100, 48, 24), skyMat);
@@ -692,6 +740,8 @@ const waterMat = new THREE.ShaderMaterial({
     col += vec3(1.0, 0.62, 0.3) * cityRef * smoothstep(0.35, 0.8, flick) * 0.9 * fres * 3.0;
     col = applyHaze(col, cameraPosition, V, dist);
     gl_FragColor = vec4(col, 1.0);
+    #include <tonemapping_fragment>
+    #include <encodings_fragment>
   }`
 });
 const water = new THREE.Mesh(new THREE.PlaneGeometry(30000, 30000), waterMat);
@@ -1267,7 +1317,7 @@ function chunked(items, geo, mat, size, bounds, write, opts = {}){
 let chunkTick = 0;
 function updateChunks(dt, force){
   chunkTick -= dt; if (chunkTick > 0 && !force) return; chunkTick = 0.2;
-  const c = camera.position, base = Q.drawDist;
+  const c = EYE, base = Q.drawDist;
   for (const ch of chunkMeshes){
     const lim = ch.far || base;
     const d = c.distanceTo(ch.sphere.center) - ch.sphere.radius;
@@ -1609,7 +1659,10 @@ const dust = (() => {
         vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv;
         float d = -mv.z; vA = smoothstep(2.0, 6.0, d) * (1.0 - smoothstep(20.0, 35.0, d));
         gl_PointSize = clamp(90.0 / d, 1.0, 5.0); }`,
-    fragmentShader: `varying float vA; void main(){ vec2 c = gl_PointCoord - 0.5; float a = smoothstep(0.5, 0.0, length(c)); gl_FragColor = vec4(vec3(1.4, 1.0, 0.65), a * vA * 0.35); }`,
+    fragmentShader: `varying float vA; void main(){ vec2 c = gl_PointCoord - 0.5; float a = smoothstep(0.5, 0.0, length(c)); gl_FragColor = vec4(vec3(1.4, 1.0, 0.65), a * vA * 0.35);
+      #include <tonemapping_fragment>
+      #include <encodings_fragment>
+    }`,
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
   });
   const pts = new THREE.Points(g, m); pts.frustumCulled = false; scene.add(pts);
@@ -1898,7 +1951,7 @@ class Rope {
       const sag = (this.active ? 0.004 : 0.12) * len * s * (1 - s);
       p.y -= sag;
       p.addScaledVector(side, Math.sin(s*Math.PI*2 + time*30) * this.wobble * 0.12 * s * (1-s) * 4);
-      toCam.subVectors(camera.position, p);
+      toCam.subVectors(EYE, p);
       const d = toCam.length();
       w.crossVectors(dir, toCam).normalize().multiplyScalar(Math.max(0.022, d * 0.0014) * (1.0 - 0.45 * s));
       const k = i * 6;
@@ -1977,6 +2030,7 @@ function startSwing(h){
   player.swingHand = h.side > 0 ? 'r' : 'l';
   ropes[0].attach(h.point);
   sfx.thwip();
+  vrBuzz('right', 0.4, 30);
   if (custom.mixer) playClip('swing', { once: false, fade: 0.15 });
 }
 function endSwing(boost){
@@ -1994,7 +2048,7 @@ function endSwing(boost){
 function tryZip(){
   if (webRobber()) return true;
   if (webGetaway()) return true;
-  const o = camera.position.clone(), d = camForward(new V3());
+  const o = new V3(), d = new V3(); aimRay(o, d);
   const H = rayHeli(o, d, 200);
   if (H){
     if (player.state === 'swing') endSwing(false);
@@ -2366,7 +2420,7 @@ function endChase(msg){
 function webGetaway(){
   const C = chase.active; if (!C || C.state !== 'run') return false;
   const g = C.getaway;
-  const o = camera.position, d = camForward(new V3());
+  const o = new V3(), d = new V3(); aimRay(o, d);
   const c = new V3(g.x, 0.9, g.z);
   const to = c.clone().sub(o); const dist = to.length();
   if (dist > 280) return false;
@@ -2418,7 +2472,7 @@ function updateTraffic(dt){
       if (g.s > g.L.b - 5 || g.s < g.L.a + 5) endChase('The getaway car escaped.');
     }
   }
-  const cx = camera.position.x, cz = camera.position.z, lim2 = 900*900, t = U.time.value;
+  const cx = EYE.x, cz = EYE.z, lim2 = 900*900, t = U.time.value;
   let n = 0, ns = 0, nb = 0; nearCars.length = 0;
   for (let i = 0; i < cars.length; i++){
     const c = cars[i], L = c.L;
@@ -2881,6 +2935,7 @@ function useDoor(){
     }
     player.vel.set(0, 0, 0); player.state = 'ground'; player.lastSafe.copy(player.pos);
     hero.vis.position.copy(player.pos).add(new V3(0, 0.98, 0)); cam.focus.copy(hero.vis.position); cam.dist = 3.5;
+    VR.yaw = cam.yaw; VR.cut = true;
     updateChunks(0, true);
     $('#fade').classList.remove('on');
   }, 280);
@@ -3042,7 +3097,7 @@ function newPerson(r, o){
 const _pm = new THREE.Matrix4(), _pq = new THREE.Quaternion(), _pp = new V3(), _ps = new V3();
 function updateCrowd(dt){
   if (!crowd.mesh) return;
-  const cx = camera.position.x, cz = camera.position.z, lim2 = 230 * 230;
+  const cx = EYE.x, cz = EYE.z, lim2 = 230 * 230;
   const A = crowd.attr; let n = 0;
   const px = player.pos.x, pz = player.pos.z, pl = player.pos.y < 4;
   for (const c of crowd.list){
@@ -3169,7 +3224,7 @@ function endRobbery(msg){
 function webRobber(){
   const A = robbery.active; if (!A || A.state !== 'run') return false;
   const c = A.R.g.position.clone().add(new V3(0, 1.1, 0));
-  const o = camera.position, d = camForward(new V3());
+  const o = new V3(), d = new V3(); aimRay(o, d);
   const to = c.clone().sub(o), dist = to.length();
   if (dist > 220 || to.normalize().angleTo(d) > Math.max(0.05, 2.4 / dist)) return false;
   ropes[0].attach(c); sfx.thwip();
@@ -3721,6 +3776,7 @@ function hitEnemy(e, m, dir){
   e.hp -= m.dmg;
   combat.combo++; combat.comboT = 1.6;
   combat.hitStop = m.aoe || m.launch ? 0.09 : 0.055; combat.shake = Math.max(combat.shake, m.aoe ? 0.5 : 0.3);
+  vrBuzz(null, m.aoe ? 0.7 : 0.45, 45);
   sfx.punch && sfx.punch(m.dmg / 20);
   const kb = dir.clone(); kb.y = 0; kb.normalize();
   if (e.hp <= 0){
@@ -3902,6 +3958,7 @@ function damagePlayer(dmg, dir){
   sfx.punch && sfx.punch(0.9);
   player.vel.add(dir.clone().multiplyScalar(5)).add(new V3(0, 2, 0));
   const hb = $('#hurt'); hb.classList.remove('on'); void hb.offsetWidth; hb.classList.add('on');
+  VR.hurt = 0.5; vrBuzz(null, 0.9, 140);
   if (player.hp <= 0){ player.hp = 0; killPlayer(dir.clone().multiplyScalar(8).add(new V3(0, 6, 0)), 'You got knocked out.'); setTimeout(() => { player.hp = 100; }, 1200); }
 }
 
@@ -3999,7 +4056,7 @@ function updateCombat(dt){
   // health bars over nearby enemies
   for (const e of combat.enemies){
     if (e.state === 'down') continue;
-    const dd = e.P.g.position.distanceTo(camera.position);
+    const dd = e.P.g.position.distanceTo(EYE);
     if (dd > 45 || !e.aggro && e.hp === e.max){ if (e.bar){ e.bar.style.display = 'none'; } continue; }
     if (!e.bar){ e.bar = document.createElement('div'); e.bar.className = 'ebar'; e.bar.innerHTML = '<i></i>'; $('#hud').appendChild(e.bar); }
     const s = e.P.g.position.clone().add(new V3(0, 2.1, 0)).project(camera);
@@ -4217,6 +4274,7 @@ function ropeOrigin(side){
 // ---------------------------------------------------------------- camera
 function angleDamp(a, b, rate, dt){ let d = b - a; while (d > Math.PI) d -= Math.PI*2; while (d < -Math.PI) d += Math.PI*2; return a + d * (1 - Math.exp(-rate*dt)); }
 function updateCamera(dt){
+  if (VR.on){ updateCameraVR(dt); return; }
   const v = player.vel, sp = v.length();
   const focusT = hero.vis.position.clone().add(new V3(0, 0.55, 0));
   if (player.state === 'wall') focusT.addScaledVector(player.wall.n, 0.5);
@@ -4419,6 +4477,7 @@ function placeAt(name){
   player.lastSafe.copy(P.pos);
   ropes[0].release(); ropes[1].release();
   cam.yaw = P.yaw; cam.pitch = -0.15; cam.dist = 5;
+  VR.yaw = P.yaw; VR.cut = true;
   hero.vis.position.copy(P.pos).add(new V3(0, 0.98, 0));
   cam.focus.copy(hero.vis.position);
   player.facing.set(Math.sin(P.yaw), 0, Math.cos(P.yaw));
@@ -4440,7 +4499,7 @@ function updateHud(dt){
     hudTick = 0.15;
     const can = (player.state === 'air' || player.state === 'ground' || player.state === 'wall') && !!findAnchor();
     hud.cross.classList.toggle('ready', can || player.state === 'swing');
-    const h = raycast(camera.position, camForward(new V3()), 190, true);
+    const h = VR.on ? null : raycast(EYE, camForward(new V3()), 190, true);   // VR draws its own marker
     if (h && h.t > 6){
       const s = h.point.clone().project(camera);
       if (s.z < 1){ hud.zip.style.left = ((s.x + 1) / 2 * innerWidth) + 'px'; hud.zip.style.top = ((1 - s.y) / 2 * innerHeight) + 'px'; hud.zip.classList.add('on'); }
@@ -4450,15 +4509,17 @@ function updateHud(dt){
 
 const menu = $('#menu');
 function setPaused(p){
+  if (p && VR.on){ exitVR(); return; }      // the menu lives outside the headset; leaving VR pauses
   paused = p;
   menu.classList.toggle('hidden', !p);
   $('#hud').classList.toggle('on', !p);
   $('#touch').classList.toggle('on', !p && isTouch);
   document.body.classList.toggle('touchplay', !p && isTouch);
   if (p){ keys.clear(); input.swing = false; }
-  $('#play').textContent = started ? 'Resume' : 'Start swinging';
+  $('#play').textContent = vrWanted() ? (started ? 'Resume in VR' : 'Start in VR') : (started ? 'Resume' : 'Start swinging');
 }
 function beginPlay(startAt){
+  if (!VR.on && vrWanted()){ enterVR(startAt); return; }   // comes back here once the headset is on
   initAudio();
   if (!started){
     started = true;
@@ -4467,7 +4528,7 @@ function beginPlay(startAt){
     $('#lede').textContent = 'Paused. Pick a spot to jump to, or head back in.';
   }
   setPaused(false);
-  if (!isTouch && canvas.requestPointerLock){ try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) {} }
+  if (!VR.on && !isTouch && canvas.requestPointerLock){ try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) {} }
 }
 $('#play').addEventListener('click', () => beginPlay());
 let lockFailed = false, wasLocked = false;
@@ -4603,34 +4664,517 @@ function setupTravel(){
   document.addEventListener('visibilitychange', () => { if (document.hidden){ held.forEach(b => press(b, false)); held.clear(); stickId = lookId = null; input.stick.x = input.stick.y = 0; } });
 })();
 
+// ================================================================ VR · WebXR (Meta Quest)
+// Pick settings on the 2D menu, press Start in VR. Y leaves VR and brings the menu back.
+// Post-processing and the DOM HUD can't reach a headset, so VR draws directly (with the
+// renderer's own tone mapping) and gets its own HUD: a wrist panel, a message strip that
+// floats in front of you, a chase marker, enemy health bars and head-locked comfort veils.
+const VR = {
+  ok: false, on: false, want: false, session: null, blurred: false,
+  cam: 'third', turn: 'snap', vignette: true,
+  yaw: Math.PI, cut: true, pos: new V3(), snapReady: true, turning: false, vig: 0,
+  hurt: 0, fade: 0, introUntil: 0, prev: { left: [], right: [] }, lastSense: 0, msgKey: '', msgYaw: 0,
+  saved: null, prevQ: null
+};
+(function loadVRPrefs(){
+  const s = store.get('vr', {}) || {};
+  if (s.cam === 'third' || s.cam === 'first') VR.cam = s.cam;
+  if (s.turn === 'snap' || s.turn === 'smooth') VR.turn = s.turn;
+  if (s.vignette === false) VR.vignette = false;
+  if (s.want === true || s.want === false) VR.saved = s.want;
+})();
+function saveVRPrefs(){ store.set('vr', { cam: VR.cam, turn: VR.turn, vignette: VR.vignette, want: VR.want }); }
+function vrWanted(){ return VR.ok && VR.want; }
+
+renderer.xr.enabled = true;
+renderer.xr.setReferenceSpaceType('local');   // origin = your eyes when VR starts
+const vrRig = new THREE.Group(); scene.add(vrRig);
+
+// ---- canvas panels (sRGB, not tone mapped, always on top) ----
+const VFONT = '"Barlow", "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+const VDISP = '"Big Shoulders Display", "Arial Narrow", Impact, sans-serif';
+function makePanel(W, H, metres, order){
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const tex = new THREE.CanvasTexture(cv);
+  tex.encoding = THREE.sRGBEncoding; tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false;
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(metres, metres * H / W),
+    new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false, fog: false, toneMapped: false }));
+  mesh.renderOrder = order; mesh.frustumCulled = false; mesh.visible = false;
+  return { cv, ctx: cv.getContext('2d'), tex, mesh, W, H };
+}
+function rr(c, x, y, w, h, r){
+  c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
+  c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
+}
+function wrapLines(c, text, maxW, maxLines){
+  const words = String(text).split(/\s+/), out = []; let line = '';
+  for (const w of words){
+    const t = line ? line + ' ' + w : w;
+    if (c.measureText(t).width > maxW && line){ out.push(line); line = w; if (out.length >= maxLines) break; } else line = t;
+  }
+  if (line && out.length < maxLines) out.push(line);
+  return out;
+}
+// on-screen text names desktop keys; in VR say the controller buttons instead
+function vrText(s){
+  return String(s || '')
+    .replace(/press E \(right click\) to web it/i, 'point your right hand and press the right grip to web it')
+    .replace(/press E to web him/i, 'point your right hand and press the right grip to web him')
+    .replace(/^E {2}/, 'Right grip  ')
+    .replace('Wall run: W climbs, A and D run sideways, Space kicks off.', 'Wall run: left stick up climbs, sideways runs along the wall, A kicks off.');
+}
+
+// wrist: speed, height, health, place, crime updates, minimap
+const wrist = makePanel(640, 470, 0.19, 1002);
+wrist.mesh.position.set(0, 0.075, 0.035);
+wrist.mesh.rotation.x = -0.75;               // tilted up toward your eyes
+function drawWrist(){
+  const c = wrist.ctx, W = wrist.W, H = wrist.H;
+  c.clearRect(0, 0, W, H);
+  c.fillStyle = 'rgba(20,15,12,.86)'; rr(c, 4, 4, W - 8, H - 8, 26); c.fill();
+  c.fillStyle = '#F4A340'; c.fillRect(4, 30, 7, H - 60);
+  c.textBaseline = 'alphabetic';
+  const sp = Math.round(player.vel.length() * 3.6);
+  c.fillStyle = '#F7EFE4'; c.font = '800 96px ' + VDISP; c.fillText(String(sp), 32, 104);
+  const sw = c.measureText(String(sp)).width;
+  c.font = '500 26px ' + VFONT; c.fillStyle = '#CDBFAE'; c.fillText('km/h', 32 + sw + 10, 104);
+  c.fillText(Math.max(0, Math.round(player.pos.y)) + ' m up · ' + (timeOfDay === 'night' ? 'Night' : 'Golden hour'), 32, 144, 380);
+  if (placeName){ c.fillStyle = '#F4A340'; c.font = '800 34px ' + VDISP; c.fillText(placeName, 32, 186, 380); }
+  // health
+  c.fillStyle = '#CDBFAE'; c.font = '600 20px ' + VFONT; c.fillText('Health', 32, 226);
+  c.fillStyle = 'rgba(0,0,0,.5)'; rr(c, 32, 236, 370, 18, 9); c.fill();
+  c.fillStyle = player.hp < 35 ? '#FF8A6B' : '#7BD88F'; rr(c, 34, 238, Math.max(0, 366 * clamp(player.hp / 100, 0, 1)), 14, 7); c.fill();
+  // crime / chase
+  const ch = $('#chaseHud');
+  if (ch.classList.contains('on') && ch.textContent){
+    c.font = '600 21px ' + VFONT; c.fillStyle = '#FFB49E';
+    wrapLines(c, vrText(ch.textContent), 380, 4).forEach((l, i) => c.fillText(l, 32, 290 + i * 27));
+  }
+  // minimap
+  const mm = $('#minimap');
+  if (mm && mm.width){
+    c.save(); c.beginPath(); c.arc(522, 128, 96, 0, Math.PI * 2); c.clip();
+    c.fillStyle = '#111'; c.fillRect(426, 32, 192, 192);
+    try { c.drawImage(mm, 426, 32, 192, 192); } catch (e) {}
+    c.restore();
+    c.strokeStyle = 'rgba(247,239,228,.5)'; c.lineWidth = 2; c.beginPath(); c.arc(522, 128, 96, 0, Math.PI * 2); c.stroke();
+  }
+  c.font = '600 18px ' + VFONT; c.fillStyle = 'rgba(205,191,174,.8)';
+  c.fillText('R-trigger swing · R-grip zip · A jump · L-trigger attack', 32, H - 48, W - 64);
+  c.fillText('B yank · L-grip sprint · X day/night · Y menu', 32, H - 22, W - 64);
+  wrist.tex.needsUpdate = true;
+}
+
+// message strip: toasts, combos, prompts, hints, the "!" warning
+const msg = makePanel(1024, 300, 1.25, 1003);
+vrRig.add(msg.mesh);
+let chaseSeen = '', chaseShowUntil = 0;
+function drawMsg(lines){
+  const c = msg.ctx, W = msg.W, H = msg.H;
+  c.clearRect(0, 0, W, H);
+  let y = 20;
+  for (const L of lines){
+    c.font = L.f; const tw = Math.min(W - 60, c.measureText(L.t).width);
+    const bh = L.h + 18;
+    c.fillStyle = L.bg || 'rgba(20,15,12,.72)'; rr(c, (W - tw) / 2 - 22, y, tw + 44, bh, 12); c.fill();
+    c.fillStyle = L.c || '#F7EFE4'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText(L.t, W / 2, y + bh / 2 + 2, W - 60);
+    y += bh + 12; if (y > H - 40) break;
+  }
+  c.textAlign = 'left';
+  msg.tex.needsUpdate = true;
+}
+function updateMsg(dt){
+  const now = performance.now(), lines = [];
+  if (combat.sense > 0) lines.push({ t: '!  Press A to dodge', f: '800 64px ' + VDISP, h: 64, c: '#fff', bg: 'rgba(200,40,30,.9)' });
+  const to = $('#toast'); if (to.classList.contains('on') && to.textContent) lines.push({ t: to.textContent, f: '800 60px ' + VDISP, h: 60 });
+  const cb = $('#combo'); if (cb.classList.contains('on') && cb.textContent) lines.push({ t: cb.textContent, f: '800 44px ' + VDISP, h: 44, c: '#F4A340' });
+  const pr = $('#prompt'); if (pr.classList.contains('on') && pr.textContent) lines.push({ t: vrText(pr.textContent), f: '600 32px ' + VFONT, h: 34 });
+  const ch = $('#chaseHud');
+  if (ch.classList.contains('on') && ch.textContent !== chaseSeen){ chaseSeen = ch.textContent; chaseShowUntil = now + 6000; }
+  if (now < chaseShowUntil) lines.push({ t: vrText(chaseSeen), f: '600 26px ' + VFONT, h: 28, bg: 'rgba(90,10,8,.85)' });
+  if (hud.hint.style.opacity !== '0' && hud.hint.textContent) lines.push({ t: vrText(hud.hint.textContent), f: '500 26px ' + VFONT, h: 28 });
+  if (now < VR.introUntil && combat.sense <= 0) lines.length = 0;   // the controls card covers the same spot
+  const key = lines.map(l => l.t).join('|');
+  if (key !== VR.msgKey){ VR.msgKey = key; if (lines.length) drawMsg(lines); }
+  const was = msg.mesh.visible;
+  msg.mesh.visible = lines.length > 0;
+  if (!lines.length) return;
+  // lazily follow where you look, a little below eye level
+  _vd.set(0, 0, -1).applyQuaternion(camera.quaternion);
+  const yaw = Math.atan2(_vd.x, _vd.z);
+  VR.msgYaw = was ? angleDamp(VR.msgYaw, yaw, 3, dt) : yaw;
+  msg.mesh.position.set(camera.position.x + Math.sin(VR.msgYaw) * 1.8, camera.position.y - 0.32, camera.position.z + Math.cos(VR.msgYaw) * 1.8);
+  msg.mesh.rotation.set(0, VR.msgYaw + Math.PI, 0);
+}
+
+// controls card, in front of you for the first seconds
+const intro = makePanel(1024, 640, 1.2, 1004);
+intro.mesh.position.set(0, -0.15, -1.5);
+vrRig.add(intro.mesh);
+function drawIntro(){
+  const c = intro.ctx, W = intro.W, H = intro.H;
+  c.clearRect(0, 0, W, H);
+  c.fillStyle = 'rgba(20,15,12,.94)'; rr(c, 6, 6, W - 12, H - 12, 28); c.fill();
+  c.fillStyle = '#F4A340'; c.fillRect(6, 40, 10, H - 80);
+  c.textBaseline = 'alphabetic';
+  c.font = '900 64px ' + VDISP; c.fillStyle = '#F7EFE4'; c.fillText('UPDRAFT · VR', 50, 92);
+  c.font = '500 24px ' + VFONT; c.fillStyle = '#CDBFAE';
+  c.fillText('Swing between towers, run up the glass, keep your feet out of the water.', 50, 132, W - 100);
+  const rows = [
+    ['Left stick', 'run where you look · climb walls', 'Right trigger', 'swing (hold) · let go to launch'],
+    ['Left grip', 'sprint · dive', 'Right grip', 'zip where your right hand points'],
+    ['Right stick', VR.turn === 'snap' ? 'snap turn' : 'smooth turn', 'A', 'jump · wall kick · dodge on “!”'],
+    ['Left trigger', 'attack (combos)', 'B', 'web yank'],
+    ['X', 'golden hour / night', 'Y', 'pause and back to the menu'],
+    ['R-stick click', 'third / first person', '', '']
+  ];
+  rows.forEach((r, i) => {
+    const y = 196 + i * 66;
+    c.font = '600 26px ' + VFONT; c.fillStyle = '#F4A340'; c.fillText(r[0], 50, y); c.fillText(r[2], 530, y);
+    c.font = '500 24px ' + VFONT; c.fillStyle = '#F7EFE4'; c.fillText(r[1], 50, y + 30, 450); c.fillText(r[3], 530, y + 30, 450);
+  });
+  c.font = '600 22px ' + VFONT; c.fillStyle = '#CDBFAE';
+  c.fillText('Speed, health, the minimap and chase updates are on your left wrist.', 50, H - 34, W - 100);
+  intro.tex.needsUpdate = true;
+}
+
+// chase marker over the getaway car or the robber
+const mark = makePanel(256, 112, 1.0, 1001);
+scene.add(mark.mesh);
+let markKey = '';
+function drawMark(text){
+  const c = mark.ctx; c.clearRect(0, 0, 256, 112);
+  c.fillStyle = '#E8322A'; rr(c, 8, 6, 240, 62, 10); c.fill();
+  c.beginPath(); c.moveTo(110, 68); c.lineTo(146, 68); c.lineTo(128, 96); c.closePath(); c.fill();
+  c.fillStyle = '#fff'; c.font = '700 34px ' + VFONT; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillText(text, 128, 39, 224); c.textAlign = 'left';
+  mark.tex.needsUpdate = true;
+}
+const _mk = new V3();
+function updateMark(){
+  let label = '', ok = false;
+  const C = chase.active, A = robbery.active;
+  if (C && C.state === 'run'){ _mk.set(C.getaway.x, 4.5, C.getaway.z); label = 'Getaway'; ok = true; }
+  else if (A && A.state === 'run' && A.R){ _mk.copy(A.R.g.position).add(new V3(0, 3.2, 0)); label = 'Robber'; ok = true; }
+  mark.mesh.visible = ok;
+  if (!ok) return;
+  const d = _mk.distanceTo(EYE);
+  const t = label + ' ' + Math.round(Math.hypot(_mk.x - player.pos.x, _mk.z - player.pos.z)) + ' m';
+  if (t !== markKey){ markKey = t; drawMark(t); }
+  mark.mesh.position.copy(_mk);
+  mark.mesh.scale.setScalar(Math.max(1, d * 0.03));
+  mark.mesh.lookAt(EYE);
+}
+
+// enemy health bars (the DOM ones are positioned on a flat screen)
+const barBgGeo = new THREE.PlaneGeometry(0.9, 0.12);
+const barFillGeo = new THREE.PlaneGeometry(0.86, 0.08); barFillGeo.translate(0.43, 0, 0);
+const barBgMat = new THREE.MeshBasicMaterial({ color: 0x140f0c, transparent: true, opacity: 0.8, fog: false, toneMapped: false });
+const barFillMat = new THREE.MeshBasicMaterial({ color: 0xE8322A, fog: false, toneMapped: false });
+const bars = [];
+function updateBars(){
+  let n = 0;
+  for (const e of combat.enemies){
+    if (e.state === 'down') continue;
+    const dd = e.P.g.position.distanceTo(EYE);
+    if (dd > 45 || (!e.aggro && e.hp === e.max)) continue;
+    if (!bars[n]){
+      const g = new THREE.Group(), bg = new THREE.Mesh(barBgGeo, barBgMat), fill = new THREE.Mesh(barFillGeo, barFillMat);
+      fill.position.set(-0.43, 0, 0.002); g.add(bg); g.add(fill); g.userData.fill = fill; scene.add(g); bars[n] = g;
+    }
+    const g = bars[n++];
+    g.visible = true;
+    g.position.copy(e.P.g.position).add(new V3(0, 2.2, 0));
+    g.userData.fill.scale.x = Math.max(0.001, e.hp / e.max);
+    g.lookAt(EYE);
+  }
+  for (let i = n; i < bars.length; i++) bars[i].visible = false;
+}
+
+// ---- head-locked veils: comfort vignette, hurt, fade to black ----
+function veilTexture(){
+  const S = 256, cv = document.createElement('canvas'); cv.width = cv.height = S;
+  const c = cv.getContext('2d'), g = c.createRadialGradient(S/2, S/2, S/2 * 0.30, S/2, S/2, S/2 * 0.60);
+  g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(255,255,255,1)');
+  c.fillStyle = g; c.fillRect(0, 0, S, S);
+  return new THREE.CanvasTexture(cv);
+}
+const veilTex = veilTexture(), veilGeo = new THREE.PlaneGeometry(1, 1), VEIL_Z = 0.2;
+function makeVeil(color, map, order){
+  const m = new THREE.Mesh(veilGeo, new THREE.MeshBasicMaterial({ color, map, transparent: true, opacity: 1,
+    depthTest: false, depthWrite: false, fog: false, toneMapped: false }));
+  m.position.z = -VEIL_Z; m.renderOrder = order; m.frustumCulled = false; m.visible = false;
+  camera.add(m);
+  return m;
+}
+const vigVeil = makeVeil(0x000000, veilTex, 1000);
+const hurtVeil = makeVeil(0xb0140c, veilTex, 1000); hurtVeil.scale.set(1.2, 1.2, 1);
+const fadeVeil = makeVeil(0x0d0a08, null, 1005); fadeVeil.scale.set(3, 3, 1);
+
+// ---- controllers: a glove, a short pointer, a dot where a zip would land ----
+const vrCtl = [];
+const gloveMat = new THREE.MeshStandardMaterial({ color: 0x14161c, roughness: 0.5, metalness: 0.3, emissive: 0xF4A340, emissiveIntensity: 0.15 });
+const zipDot = new THREE.Mesh(new THREE.OctahedronGeometry(1, 0),
+  new THREE.MeshBasicMaterial({ color: 0xFFC478, transparent: true, opacity: 0.95, depthTest: false, depthWrite: false, fog: false, toneMapped: false }));
+zipDot.renderOrder = 999; zipDot.visible = false; zipDot.frustumCulled = false; scene.add(zipDot);
+for (let i = 0; i < 2; i++){
+  const ray = renderer.xr.getController(i), grip = renderer.xr.getControllerGrip(i);
+  vrRig.add(ray); vrRig.add(grip);
+  const stub = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new V3(0, 0, 0), new V3(0, 0, -0.5)]),
+    new THREE.LineBasicMaterial({ color: 0xF7EFE4, transparent: true, opacity: 0.8, fog: false, toneMapped: false }));
+  ray.add(stub);
+  const glove = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), gloveMat);
+  glove.scale.set(0.045, 0.04, 0.065); grip.add(glove);
+  const H = { ray, grip, stub, hand: null };
+  ray.addEventListener('connected', e => {
+    H.hand = e.data && e.data.handedness;
+    if (H.hand === 'left') grip.add(wrist.mesh);
+    stub.visible = H.hand === 'right';          // only the right hand aims (zips)
+  });
+  ray.addEventListener('disconnected', () => { if (wrist.mesh.parent === grip) grip.remove(wrist.mesh); H.hand = null; });
+  vrCtl.push(H);
+}
+const vrHand = name => vrCtl.find(h => h.hand === name) || null;
+const _vq = new THREE.Quaternion(), _vd = new V3(), _vo = new V3();
+// where zips and webs aim: the right hand in VR, the screen centre otherwise
+function aimRay(o, d){
+  const H = VR.on ? vrHand('right') : null;
+  if (H && H.ray.visible){
+    H.ray.getWorldPosition(o); H.ray.getWorldQuaternion(_vq);
+    d.set(0, 0, -1).applyQuaternion(_vq).normalize();
+    return;
+  }
+  o.copy(EYE); camForward(d);
+}
+function vrBuzz(hand, amount, ms){
+  if (!VR.session) return;
+  for (const s of VR.session.inputSources){
+    if (hand && s.handedness !== hand) continue;
+    const h = s.gamepad && s.gamepad.hapticActuators && s.gamepad.hapticActuators[0];
+    if (h && h.pulse){ try { h.pulse(amount, ms); } catch (e) {} }
+  }
+}
+
+// ---- input, every frame before the physics step ----
+// xr-standard mapping: 0 trigger, 1 grip, 3 stick click, 4 A/X, 5 B/Y; axes 2/3 = thumbstick
+function vrPre(dt){
+  // look direction comes from your head: running, swing anchors and zips all key off cam.yaw
+  camera.getWorldDirection(_vd);
+  cam.yaw = Math.atan2(_vd.x, _vd.z); cam.pitch = Math.asin(clamp(_vd.y, -1, 1));
+  input.lookIdle = 0;
+  if (!VR.session) return;
+  VR.turning = false;
+  let sawLeft = false;
+  for (const s of VR.session.inputSources){
+    const g = s.gamepad, side = s.handedness;
+    if (!g || (side !== 'left' && side !== 'right')) continue;
+    const prev = VR.prev[side], now = [];
+    for (let k = 0; k < 6; k++) now[k] = !!(g.buttons[k] && g.buttons[k].pressed);
+    const down = k => now[k] && !prev[k], up = k => !now[k] && prev[k];
+    const ax = g.axes.length >= 4 ? g.axes[2] : (g.axes[0] || 0), ay = g.axes.length >= 4 ? g.axes[3] : (g.axes[1] || 0);
+    if (side === 'right'){
+      if (down(0)){ if (inCombat()) attackPress(); else input.swing = true; }
+      if (up(0)) input.swing = false;
+      if (down(1)){ if (!(doorTarget && useDoor())) input.zipPress = true; vrBuzz('right', 0.3, 25); }
+      if (down(4)){ if (!dodgePress()) input.jumpPress = true; }
+      if (down(5)) webYank();
+      if (down(3)){ VR.cam = VR.cam === 'third' ? 'first' : 'third'; VR.cut = true; saveVRPrefs(); refreshVRUI(); toast(VR.cam === 'third' ? 'Third person' : 'First person', 900); }
+      if (VR.turn === 'snap'){
+        if (VR.snapReady && Math.abs(ax) > 0.7){ VR.yaw -= Math.sign(ax) * Math.PI / 6; VR.snapReady = false; VR.cut = true; }
+        if (Math.abs(ax) < 0.35) VR.snapReady = true;
+      } else if (Math.abs(ax) > 0.15){
+        VR.yaw -= (ax - Math.sign(ax) * 0.15) / 0.85 * 2.0 * dt; VR.turning = true;
+      }
+    } else {
+      sawLeft = true;
+      const l = Math.hypot(ax, ay), k = l > 0.15 ? Math.min(1, (l - 0.15) / 0.8) / l : 0;
+      input.stick.x = ax * k; input.stick.y = -ay * k;
+      input.sprint = now[1];
+      if (down(0)) attackPress();
+      if (down(4)){ setTimeOfDay(timeOfDay === 'night' ? 'day' : 'night'); toast(timeOfDay === 'night' ? 'Night' : 'Golden hour', 1000); }
+      if (down(5)){ VR.prev[side] = now; exitVR(); return; }
+    }
+    VR.prev[side] = now;
+  }
+  if (!sawLeft){ input.stick.x = input.stick.y = 0; input.sprint = false; }
+}
+
+// ---- camera rig: follows the character; only the body yaw is ours, your head does the rest ----
+const _vf = new V3(), _vw = new V3(), _vb = new V3();
+function updateCameraVR(dt){
+  const v = player.vel, sp = v.length();
+  _vf.set(Math.sin(VR.yaw), 0, Math.cos(VR.yaw));        // body forward (cam.yaw convention)
+  const focus = _vb.copy(hero.vis.position).add(new V3(0, 0.55, 0));
+  if (VR.cam === 'first'){
+    _vw.copy(hero.vis.position).add(new V3(0, 0.68, 0));
+  } else {
+    const dist = 4.2 + clamp((sp - 8) * 0.04, 0, 2.5) + (player.state === 'wall' ? 1.0 : 0);
+    _vw.copy(focus).addScaledVector(_vf, -dist).add(new V3(0, 1.2, 0));
+    const dir = _vw.clone().sub(focus), L = dir.length(); dir.divideScalar(L);
+    const h = raycast(focus, dir, L + 0.5, false);
+    if (h && h.t < L + 0.4) _vw.copy(focus).addScaledVector(dir, Math.max(0.6, h.t - 0.45));
+    if (_vw.y < -1.3) _vw.y = -1.3;
+  }
+  if (VR.cut || VR.pos.distanceTo(_vw) > 25){ VR.pos.copy(_vw); VR.cut = false; }   // teleports and snap turns cut, never glide
+  else {
+    VR.pos.addScaledVector(v, dt);                          // move with the body, then smooth only the wobble
+    VR.pos.lerp(_vw, 1 - Math.exp(-dt * (VR.cam === 'first' ? 14 : 6)));
+  }
+  vrRig.position.copy(VR.pos);
+  vrRig.rotation.set(0, VR.yaw + Math.PI, 0);
+}
+
+// ---- per frame after the camera: pointer, zip dot, HUD panels, veils ----
+let vrTick = 0;
+function vrUpdate(dt){
+  const now = performance.now();
+  vrTick -= dt;
+  const R = vrHand('right');
+  if (vrTick <= 0){
+    vrTick = 0.07;
+    let hit = null;
+    if (R && R.ray.visible){
+      aimRay(_vo, _vd);
+      hit = raycast(_vo, _vd, 190, true);
+      if (hit && hit.t > 6){ zipDot.position.copy(hit.point); zipDot.scale.setScalar(Math.max(0.08, hit.t * 0.008)); }
+      else hit = null;
+    }
+    zipDot.visible = !!hit;
+    if (R) R.stub.material.color.setHex(hud.cross.classList.contains('ready') ? 0xF4A340 : 0xF7EFE4);   // amber = a swing is available
+    drawWrist();
+    updateMark();
+  }
+  zipDot.rotation.y += dt * 2;
+  updateMsg(dt);
+  updateBars();
+  if (combat.sense > 0 && VR.lastSense <= 0) vrBuzz(null, 1.0, 220);   // a punch is coming: press A
+  VR.lastSense = combat.sense;
+
+  const kph = player.vel.length() * 3.6;
+  const target = VR.vignette ? Math.min(1, clamp((kph - 40) / 160, 0, 1) * 0.85 + (VR.turning ? 0.35 : 0)) : 0;
+  VR.vig += (target - VR.vig) * (1 - Math.exp(-dt * 5));
+  if (VR.vig > 0.02){
+    const hole = VEIL_Z * Math.tan((75 - 40 * VR.vig) * Math.PI / 180), size = hole / 0.30 * 2;
+    vigVeil.scale.set(size, size, 1); vigVeil.visible = true;
+  } else vigVeil.visible = false;
+  VR.hurt = Math.max(0, VR.hurt - dt);
+  hurtVeil.material.opacity = Math.min(0.6, VR.hurt * 1.4); hurtVeil.visible = VR.hurt > 0;
+  VR.fade = damp(VR.fade, $('#fade').classList.contains('on') ? 1 : 0, 12, dt);
+  fadeVeil.material.opacity = VR.fade; fadeVeil.visible = VR.fade > 0.01;
+  if (now < VR.introUntil){ intro.mesh.visible = true; intro.mesh.material.opacity = clamp((VR.introUntil - now) / 1000, 0, 1); }
+  else intro.mesh.visible = false;
+}
+
+// ---- entering and leaving the headset ----
+function enterVR(startAt){
+  if (VR.session || !navigator.xr) return;
+  $('#vrMsg').textContent = '';
+  navigator.xr.requestSession('immersive-vr').then(async session => {
+    VR.session = session;
+    session.addEventListener('end', onVREnd);
+    session.addEventListener('visibilitychange', () => { VR.blurred = session.visibilityState !== 'visible'; });
+    // the headset gets the renderer's own tone mapping instead of the post-processing chain
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 0.85;
+    // every material needs a tone-mapped version: build them now, while the headset still
+    // shows its own loading dots, instead of freezing the first frames in VR
+    const hidden = []; scene.traverse(o => { if (!o.visible){ hidden.push(o); o.visible = true; } });
+    try { renderer.compile(scene, camera); } catch (e) {}
+    hidden.forEach(o => o.visible = false);
+    await renderer.xr.setSession(session);
+    VR.on = true; VR.blurred = false;
+    VR.prev = { left: [], right: [] }; VR.snapReady = true; VR.vig = 0; VR.hurt = 0; VR.fade = 0; VR.msgKey = ''; markKey = '';
+    vrRig.add(camera); camera.position.set(0, 0, 0); camera.quaternion.identity();
+    camera.near = 0.1; camera.far = 6000; camera.updateProjectionMatrix();
+    // lightest settings for a headset, without touching the player's saved preset
+    VR.prevQ = Q; Q = Object.assign({}, QUALITY.low, { drawDist: 1800, shadowEvery: 3 });
+    setShadowSize(Q.shadow); updateChunks(0, true);
+    beginPlay(startAt);
+    VR.yaw = cam.yaw; VR.cut = true;
+    hud.hint.textContent = 'Hold the right trigger to swing. Aim high, let go at the bottom of the arc.';
+    hud.hint.style.opacity = 1; hintTimer = 9;
+    drawIntro(); drawWrist();
+    VR.introUntil = performance.now() + 11000;
+  }).catch(err => {
+    if (VR.session){ try { VR.session.end(); } catch (e) {} }
+    VR.session = null;
+    $('#vrMsg').textContent = 'Could not start VR: ' + ((err && err.message) || err || 'unknown error');
+  });
+}
+function exitVR(){ if (VR.session){ const r = VR.session.end(); if (r && r.catch) r.catch(() => {}); } }
+function onVREnd(){
+  const was = VR.on;
+  VR.session = null; VR.on = false; VR.blurred = false; VR.turning = false;
+  renderer.outputEncoding = THREE.LinearEncoding; renderer.toneMapping = THREE.NoToneMapping;
+  scene.add(camera); camera.position.set(0, 0, 0); camera.quaternion.identity(); camera.scale.set(1, 1, 1);
+  camera.near = 0.3; camera.far = 14000; camera.updateProjectionMatrix();
+  zipDot.visible = false; mark.mesh.visible = false; msg.mesh.visible = false; intro.mesh.visible = false;
+  vigVeil.visible = hurtVeil.visible = fadeVeil.visible = false;
+  for (const b of bars) b.visible = false;
+  input.stick.x = input.stick.y = 0; input.sprint = false; input.swing = false;
+  if (!was) return;
+  if (VR.prevQ){ Q = VR.prevQ; VR.prevQ = null; setShadowSize(Q.shadow); updateChunks(0, true); }
+  hud.hint.textContent = isTouch ? 'Hold Swing to swing. Let go at the bottom of the arc.' : 'Hold left click to swing. Aim high, let go at the bottom of the arc.';
+  setPaused(true);
+  updateCamera(0); syncEye();
+  setTimeout(() => dispatchEvent(new Event('resize')), 0);   // three.js puts the canvas size back first
+}
+
+// ---- the menu section ----
+function refreshVRUI(){
+  $('#vrWant').value = VR.want ? 'vr' : 'screen';
+  $('#vrCam').value = VR.cam; $('#vrTurn').value = VR.turn; $('#vrVig').value = VR.vignette ? 'on' : 'off';
+  $('#play').textContent = vrWanted() ? (started ? 'Resume in VR' : 'Start in VR') : (started ? 'Resume' : 'Start swinging');
+}
+(function wireVR(){
+  $('#vrWant').addEventListener('change', e => { VR.want = e.target.value === 'vr'; saveVRPrefs(); refreshVRUI(); });
+  $('#vrCam').addEventListener('change', e => { VR.cam = e.target.value; saveVRPrefs(); });
+  $('#vrTurn').addEventListener('change', e => { VR.turn = e.target.value; saveVRPrefs(); });
+  $('#vrVig').addEventListener('change', e => { VR.vignette = e.target.value === 'on'; saveVRPrefs(); });
+  if (!navigator.xr || !navigator.xr.isSessionSupported) return;
+  navigator.xr.isSessionSupported('immersive-vr').then(ok => {
+    // phones can report VR too (cardboard), but this game needs two controllers
+    if (!ok || (isTouch && !IS_HEADSET)) return;
+    VR.ok = true;
+    VR.want = VR.saved !== null ? VR.saved : IS_HEADSET;
+    $('#vrSec').hidden = false;
+    refreshVRUI();
+  }).catch(() => {});
+})();
+
 // ---------------------------------------------------------------- main loop
 let last = performance.now(), acc = 0;
 const FIXED = 1 / 120;
 const _sunP = new V3();
-function frame(now){
-  requestAnimationFrame(frame);
+function frame(){
+  const now = performance.now();
   let dt = Math.min(0.05, (now - last) / 1000); last = now;
   if (combat.hitStop > 0){ combat.hitStop -= dt; dt *= 0.1; }
   const time = (U.time.value += dt);
   if (respawnT > 0) respawnT -= dt;
-  if (started && !paused){
+  if (started && !paused && !(VR.on && VR.blurred)){
+    if (VR.on) vrPre(dt);
     acc += dt; let n = 0;
     while (acc >= FIXED && n < 10){ stepPlayer(FIXED); acc -= FIXED; n++; }
     if (n >= 10) acc = 0;
     updateHero(dt, time);
     updateCamera(dt);
-    if (combat.shake > 0){ camera.rotateX((Math.random() - 0.5) * combat.shake * 0.05); camera.rotateY((Math.random() - 0.5) * combat.shake * 0.05); combat.shake = Math.max(0, combat.shake - dt * 3); }
+    syncEye();
+    if (combat.shake > 0 && !VR.on){ camera.rotateX((Math.random() - 0.5) * combat.shake * 0.05); camera.rotateY((Math.random() - 0.5) * combat.shake * 0.05); combat.shake = Math.max(0, combat.shake - dt * 3); }
     updateCombat(dt);
     updateHud(dt);
+    if (VR.on) vrUpdate(dt);
     updateShadowFocus(player.pos);
   } else if (!started){
-    menuCamera(dt);
+    menuCamera(dt); syncEye();
     hero.vis.visible = false;
     updateShadowFocus(new V3(menuFocus.x, 0, menuFocus.z - 200));
   } else {
     updateShadowFocus(player.pos);
   }
-  if (started) hero.vis.visible = true;
+  if (started) hero.vis.visible = !(VR.on && VR.cam === 'first');
   if (player.state === 'swing') ropes[0].to.copy(player.anchor);
   const rs = player.state === 'zip' ? ['l', 'r'] : [player.swingHand];
   ropes[0].update(dt, ropeOrigin(rs[0]), time);
@@ -4641,14 +5185,14 @@ function frame(now){
   if (started && !paused) updateMinimap(dt);
   if (started && !paused) updateRobbery(dt);
   updateAudio(dt);
-  dust.uniforms.camPos.value.copy(camera.position);
-  sky.position.copy(camera.position);
-  water.position.x = Math.round(camera.position.x / 200) * 200; water.position.z = Math.round(camera.position.z / 200) * 200;
+  dust.uniforms.camPos.value.copy(EYE);
+  sky.position.copy(EYE);
+  water.position.x = Math.round(EYE.x / 200) * 200; water.position.z = Math.round(EYE.z / 200) * 200;
   for (let i = 0; i < beacons.length; i++){ const b = beacons[i]; if (b !== torch) b.visible = ((time * 0.8 + i * 0.37) % 1.6) < 1.0; }
   if (torch) torch.scale.setScalar(1 + Math.sin(time * 13) * 0.06 + Math.sin(time * 7.3) * 0.05);
 
   // god rays toward the sun
-  _sunP.copy(camera.position).addScaledVector(SUN, 5000).project(camera);
+  _sunP.copy(EYE).addScaledVector(SUN, 5000).project(camera);
   const fwd = new V3(); camera.getWorldDirection(fwd);
   const facing = fwd.dot(SUN);
   const onScreen = 1 - clamp((Math.max(Math.abs(_sunP.x), Math.abs(_sunP.y)) - 1.0) / 0.8, 0, 1);
@@ -4657,7 +5201,8 @@ function frame(now){
   shadowFrame++;
   if (shadowFrame % Q.shadowEvery === 0) sunLight.shadow.needsUpdate = true;
   updateChunks(dt);
-  composer.render(dt);
+  if (VR.on) renderer.render(scene, camera);   // post-processing can't draw into a headset
+  else composer.render(dt);
 }
 let shadowFrame = 0;
 
@@ -4685,13 +5230,13 @@ async function init(){
     buildPost();
     setTimeOfDay(store.get('tod', 'day'));
     setShadowExtent(700);
-    menuCamera(0);
+    menuCamera(0); syncEye();
     const hidden = []; scene.traverse(o => { if (!o.visible){ hidden.push(o); o.visible = true; } });
     renderer.compile(scene, camera);
     hidden.forEach(o => o.visible = false);
     updateChunks(0, true);
     setLoad(1, 'Ready');
-    requestAnimationFrame(frame);
+    renderer.setAnimationLoop(frame);   // follows the headset's frame clock in VR
     await nextFrame(); await nextFrame();
     window.__bootDone = true;
     $('#loading').classList.add('gone');
