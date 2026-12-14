@@ -21,6 +21,38 @@
   #enter.on{opacity:.75;}
   #enter:hover{background:rgba(200,215,230,.07);}
 
+  /* ---------- vr: only on devices that can open an immersive session ---------- */
+  #veil{overflow-y:auto;justify-content:safe center;padding:28px 18px;}
+  #btns{display:flex;gap:14px;align-items:center;flex-wrap:wrap;justify-content:center;}
+  #entervr{display:none;margin-top:26px;font-size:12px;letter-spacing:.3em;text-transform:uppercase;opacity:0;
+           color:#0b0d12;background:rgba(226,236,246,.92);border:1px solid rgba(226,236,246,.92);
+           padding:13px 30px;cursor:pointer;transition:opacity .6s ease,background .25s;}
+  #entervr.on{opacity:1;}
+  #entervr:hover{background:#fff;}
+  body.vrcap #entervr{display:block;}
+  #vrinfo{display:none;margin-top:34px;width:min(980px,100%);color:rgba(214,224,234,.78);
+          border-top:1px solid rgba(200,215,230,.14);padding-top:24px;
+          grid-template-columns:1fr 1fr 1fr;gap:28px 34px;}
+  body.vrcap #vrinfo{display:grid;}
+  .vh{font-size:9.5px;letter-spacing:.34em;text-transform:uppercase;color:rgba(226,236,246,.42);margin-bottom:12px;}
+  .vh + .vh, .vlist + .vh{margin-top:20px;}
+  .vlist{list-style:none;font-size:11px;letter-spacing:.08em;line-height:1.95;}
+  .vlist li::before{content:'—';opacity:.35;margin-right:9px;}
+  .vset{display:flex;align-items:center;gap:6px;margin-bottom:9px;font-size:10px;letter-spacing:.2em;text-transform:uppercase;}
+  .vset span{width:84px;opacity:.6;}
+  .vset b{font-weight:400;border:1px solid rgba(200,215,230,.2);padding:6px 10px;cursor:pointer;opacity:.6;
+          transition:opacity .2s,background .2s;}
+  .vset b:hover{opacity:.9;}
+  .vset b.on{opacity:1;background:rgba(226,236,246,.13);border-color:rgba(226,236,246,.55);}
+  .vkeys{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;font-size:11px;letter-spacing:.06em;line-height:1.5;}
+  .vkeys dt{font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:rgba(240,246,252,.95);white-space:nowrap;
+            border:1px solid rgba(200,215,230,.22);padding:2px 7px;align-self:start;justify-self:start;}
+  .vkeys dd{opacity:.8;}
+  .vfoot{grid-column:1/-1;text-align:center;font-size:10px;letter-spacing:.22em;text-transform:uppercase;
+         color:rgba(240,246,252,.7);border:1px solid rgba(200,215,230,.16);padding:11px 14px;}
+  .vfoot b{font-weight:400;color:#fff;border:1px solid rgba(226,236,246,.5);padding:1px 6px;margin:0 3px;}
+  @media (max-width:820px){ #vrinfo{grid-template-columns:1fr;} }
+
   /* ---------- hud ---------- */
   #hud{position:fixed;inset:0;z-index:20;pointer-events:none;}
   #dot{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px 0 0 -2px;border-radius:50%;
@@ -138,7 +170,53 @@
 <div id="veil">
   <div id="bar"><i id="barf"></i></div>
   <div id="vtxt">loading</div>
-  <div id="enter">enter</div>
+  <div id="btns">
+    <div id="entervr">enter in vr</div>
+    <div id="enter">enter</div>
+  </div>
+  <div id="vrinfo">
+    <div>
+      <div class="vh">before you start</div>
+      <ul class="vlist">
+        <li>open this page in the meta quest browser</li>
+        <li>hold both controllers</li>
+        <li>clear a little space around you</li>
+        <li>play seated or standing</li>
+      </ul>
+      <div class="vh">comfort</div>
+      <div class="vset"><span>turning</span><b data-k="turn" data-v="snap">snap</b><b data-k="turn" data-v="smooth">smooth</b></div>
+      <div class="vset"><span>vignette</span><b data-k="vignette" data-v="on">on</b><b data-k="vignette" data-v="off">off</b></div>
+      <div class="vset"><span>height</span><b data-k="height" data-v="auto">auto</b><b data-k="height" data-v="seated">seated</b><b data-k="height" data-v="standing">standing</b></div>
+    </div>
+    <div>
+      <div class="vh">on foot</div>
+      <dl class="vkeys">
+        <dt>look</dt><dd>turn your head</dd>
+        <dt>left stick</dt><dd>walk where you look</dd>
+        <dt>click left stick</dt><dd>run, until you stop</dd>
+        <dt>right stick</dt><dd>turn left / right</dd>
+        <dt>a</dt><dd>use — the label floats over the thing</dd>
+        <dt>b</dt><dd>jump</dd>
+        <dt>right trigger</dt><dd>flashlight, in your right hand</dd>
+        <dt>x</dt><dd>read the objective again</dd>
+        <dt>left wrist</dt><dd>watch: time, money, food, needs, objective</dd>
+      </dl>
+    </div>
+    <div>
+      <div class="vh">in the car</div>
+      <dl class="vkeys">
+        <dt>a</dt><dd>get in / get out</dd>
+        <dt>right trigger</dt><dd>gas</dd>
+        <dt>left trigger</dt><dd>brake, then reverse</dd>
+        <dt>left stick</dt><dd>steer</dd>
+        <dt>b</dt><dd>handbrake</dd>
+        <dt>x</dt><dd>headlights</dd>
+      </dl>
+      <div class="vh" style="margin-top:20px">real walking</div>
+      <ul class="vlist"><li>step around and lean — the world follows</li><li>walls stop you, even when you really step</li></ul>
+    </div>
+    <div class="vfoot"><b>y</b> opens the pause menu at any time — settings, recenter and exit vr are there</div>
+  </div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -152,7 +230,9 @@
 const HAS_FINE   = !!(window.matchMedia && matchMedia('(pointer: fine)').matches);
 const COARSE     = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
 const IS_TOUCH   = COARSE && !HAS_FINE;
-const LOW = IS_TOUCH || (navigator.hardwareConcurrency || 4) <= 4;
+// standalone headsets (Meta Quest, Pico): lighter world, antialiasing on for the headset layer
+const IS_HEADSET = /OculusBrowser|Quest|Pico/i.test(navigator.userAgent);
+const LOW = IS_TOUCH || IS_HEADSET || (navigator.hardwareConcurrency || 4) <= 4;
 
 /* ============================================================
    NOISE
@@ -444,7 +524,7 @@ function buildTextures(){
    RENDERER / SCENE
    ============================================================ */
 const canvas = document.getElementById('c');
-const renderer = new THREE.WebGLRenderer({canvas, antialias:!LOW, powerPreference:'high-performance', stencil:false});
+const renderer = new THREE.WebGLRenderer({canvas, antialias:(!LOW || IS_HEADSET), powerPreference:'high-performance', stencil:false});
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, LOW?1.4:2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputEncoding = THREE.LinearEncoding;   // tone-mapping + gamma done in the composite pass
@@ -1418,6 +1498,8 @@ function buildGrass(){
         lit *= 0.55 + 0.45*vUv.y;
         float f = 1.0 - exp(-pow(d*uFogD, 2.0));
         gl_FragColor = vec4(mix(lit, uFogCol, f), 1.0);
+        #include <tonemapping_fragment>
+        #include <encodings_fragment>
       }`
   });
   const mesh = new THREE.Mesh(geo, grassMat);
@@ -1516,6 +1598,8 @@ function buildSky(){
           col = mix(col, cc, clamp(a, 0.0, 1.0));
         }
         gl_FragColor = vec4(col, 1.0);
+        #include <tonemapping_fragment>
+        #include <encodings_fragment>
       }`
   });
   const mesh = new THREE.Mesh(g, m);
@@ -2140,7 +2224,7 @@ function updateCar(dt, ix, iz){
   } else {
     CAR.speed -= CAR.speed * 0.85 * dt;
   }
-  if(keys[' ']) CAR.speed -= CAR.speed * 4.0 * dt;          // handbrake
+  if(keys[' '] || VR.hand) CAR.speed -= CAR.speed * 4.0 * dt;   // handbrake
   CAR.speed -= CAR.speed * Math.abs(CAR.speed) * 0.0016;     // drag
   CAR.speed = Math.max(MAXR, Math.min(MAXF, CAR.speed));
   if(Math.abs(CAR.speed) < 0.02) CAR.speed = 0;
@@ -2199,7 +2283,7 @@ function updateCarLights(nightAmt, time){
   const on = CAR.lightsOn ? 1 : 0;
   CAR.lights.forEach(l=>{ l.intensity = on * 4.2; l.visible = on > 0; });
   CAR.hlMat.emissive.setRGB(on*0.95, on*0.88, on*0.7);
-  const brake = (P.driving && CAR.speed > 0.5 && keys['s']) ? 1 : (CAR.lightsOn ? 0.35 : 0);
+  const brake = (P.driving && CAR.speed > 0.5 && (keys['s'] || VR.brake)) ? 1 : (CAR.lightsOn ? 0.35 : 0);
   CAR.tlMat.emissive.setRGB(brake*0.8, brake*0.05, brake*0.05);
 }
 
@@ -2320,7 +2404,7 @@ function enterCar(){
     CAR.engineOsc.start();
   }
   if(CAR.engineGain) CAR.engineGain.gain.setTargetAtTime(0.05, AC.currentTime, 0.2);
-  say('engine on  ·  e to get out');
+  say(VR.on ? 'engine on  ·  a to get out' : 'engine on  ·  e to get out');
 }
 function exitCar(){
   P.driving = false;
@@ -2344,6 +2428,7 @@ function thud(){
   const g = AC.createGain(); g.gain.value = 0.5;
   n.connect(f); f.connect(g); g.connect(master);
   n.start();
+  vrBuzz(null, 0.9, 140);
 }
 
 function updateLife(dt){
@@ -2563,6 +2648,7 @@ function say(msg){
   flashMsg.classList.add('on');
   clearTimeout(flashMsg._t);
   flashMsg._t = setTimeout(()=>flashMsg.classList.remove('on'), 3000);
+  if(VR.on) vrSay(msg, 3000);
 }
 function nextObjective(){
   const keys = Object.keys(GEN);
@@ -2576,10 +2662,12 @@ function nextObjective(){
     objTextEl.textContent = o.text;
     objDistEl.textContent = '';
     objBox.classList.add('on');
+    vrObjective();
     return;
   }
   const o = GEN.tower();
   objState.cur = o; objTextEl.textContent = o.text; objBox.classList.add('on');
+  vrObjective();
 }
 function updateObjectives(dt, moved, speed, time){
   if(orb && orb.visible){
@@ -2603,6 +2691,7 @@ function updateObjectives(dt, moved, speed, time){
     objBox.classList.remove('on');
     say('objective complete');
     chime();
+    vrBuzz(null, 0.45, 90);
     objState.cooldown = 4.0;
     return;
   }
@@ -2666,27 +2755,44 @@ function boot(){
       vtxt.textContent = 'error in ' + steps[si][0] + ' — see console';
       vtxt.style.color = '#e8a0a0';
       allocRT();                     // keep the render pipeline alive so the page isn't stuck
-      enterBtn.classList.add('on');
-      enterBtn.addEventListener('click', begin);
-      enterBtn.addEventListener('touchend', begin);
+      wireEnter();
       return;
     }
     si++;
     setTimeout(boot, 16);
   } else {
     setProgress(1, 'ready');
-    enterBtn.classList.add('on');
-    enterBtn.addEventListener('click', begin);
-    enterBtn.addEventListener('touchend', begin);
+    wireEnter();
   }
 }
-function begin(){
+const vrBtn = document.getElementById('entervr');
+const veilEl = document.getElementById('veil');
+let held = false;                  // the start screen is back up after leaving vr: world on hold
+function wireEnter(){
+  enterBtn.classList.add('on');
+  vrBtn.classList.add('on');
+  enterBtn.addEventListener('click', ()=>startGame(false));
+  enterBtn.addEventListener('touchend', ()=>startGame(false));
+  vrBtn.addEventListener('click', ()=>startGame(true));
+}
+function startGame(vr){
+  if(started && !held) return;
+  if(!started) begin(vr);
+  else {
+    held = false;
+    veilEl.classList.add('gone');
+    if(!vr && !touchActive){ lockMouse(); setTimeout(updatePrompt, 600); }
+    updatePrompt();
+  }
+  if(vr) enterVR();                // must run inside the click: the browser needs the gesture
+}
+function begin(vr){
   if(started) return;
   started = true;
-  document.getElementById('veil').classList.add('gone');
+  veilEl.classList.add('gone');
   if(IS_TOUCH) revealTouchUI();
   initAudio();
-  if(!touchActive){
+  if(!touchActive && !vr){
     lockMouse();
     setTimeout(updatePrompt, 600);
   }
@@ -2726,6 +2832,723 @@ function mix3(out, a, b, c, t){
 }
 
 /* ============================================================
+   VR — Meta Quest (WebXR)
+   Same world, new body: your head is the camera, the left stick walks
+   where you look, the flashlight sits in your right hand and a watch on
+   your left wrist carries everything the screen HUD shows. There is no
+   post chain in the headset: tone mapping and gamma move into the
+   materials, and a few head-locked veils do the vignette, fades and the
+   night tint.
+   ============================================================ */
+const VR_KEY = 'liminal.vr';
+const VR_EXPO = 0.92;                 // headset exposure, matched by eye to the screen grade
+const VR = {
+  supported:false, on:false, starting:false, session:null, floor:false,
+  turn:'snap', vignette:'on', height:'auto',
+  yaw:0, carYaw:0, offY:1.68, calibrated:false,
+  anchor:new THREE.Vector3(), headPrev:null, headYawL:0, wasDriving:false,
+  ix:0, iz:0, run:false, idle:0, turnLatch:false, turning:0,
+  hand:false, brake:false, paused:false, menuHover:-1,
+  introAge:0, startYaw:0, black:1, vig:0,
+  msgT:0, msgYaw:0, labelText:'', dashT:0, wristT:0, humT:0, frameN:0, foveated:false,
+  src:{}, prev:{}, ray:{}, grip:{}, saved:null, carDressed:false
+};
+try{
+  const st = JSON.parse(localStorage.getItem(VR_KEY) || '{}');
+  if(st.turn === 'snap' || st.turn === 'smooth') VR.turn = st.turn;
+  if(st.vignette === 'on' || st.vignette === 'off') VR.vignette = st.vignette;
+  if(['auto','seated','standing'].indexOf(st.height) >= 0) VR.height = st.height;
+}catch(err){}
+function vrSave(){
+  try{ localStorage.setItem(VR_KEY, JSON.stringify({turn:VR.turn, vignette:VR.vignette, height:VR.height})); }catch(err){}
+}
+
+renderer.xr.enabled = true;
+const vrRig = new THREE.Group();
+scene.add(vrRig);
+const _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _q1 = new THREE.Quaternion(), _m1 = new THREE.Matrix4();
+const vrCaster = new THREE.Raycaster();
+
+/* ---- canvas panels ---------------------------------------------------- */
+const VFONT = 'ui-sans-serif,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif';
+function vrPanel(W, H, metres, order){
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const tx = new THREE.CanvasTexture(cv);
+  tx.encoding = THREE.sRGBEncoding;
+  tx.anisotropy = 4;
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(metres, metres*H/W),
+    new THREE.MeshBasicMaterial({map:tx, transparent:true, depthTest:false, depthWrite:false, fog:false, toneMapped:false}));
+  mesh.renderOrder = order; mesh.frustumCulled = false; mesh.visible = false;
+  return {cv, c:cv.getContext('2d'), tx, mesh, W, H};
+}
+function vText(c, s, x, y, size, col, o){
+  o = o || {};
+  c.font = (o.w || 400) + ' ' + size + 'px ' + VFONT;
+  c.fillStyle = col; c.textAlign = o.a || 'left'; c.textBaseline = 'alphabetic';
+  const sp = 'letterSpacing' in c;
+  if(sp) c.letterSpacing = (o.sp || 0) + 'px';
+  c.fillText(o.up === false ? String(s) : String(s).toUpperCase(), x, y, o.max || 4000);
+  if(sp) c.letterSpacing = '0px';
+}
+function vwrap(c, s, size, maxW){
+  c.font = '400 ' + size + 'px ' + VFONT;
+  const words = String(s).split(' '), lines = [];
+  let line = '';
+  for(const w of words){
+    const t = line ? line + ' ' + w : w;
+    if(c.measureText(t).width > maxW && line){ lines.push(line); line = w; } else line = t;
+  }
+  if(line) lines.push(line);
+  return lines;
+}
+function vround(c, x, y, w, h, r){
+  c.beginPath(); c.moveTo(x+r, y);
+  c.arcTo(x+w, y, x+w, y+h, r); c.arcTo(x+w, y+h, x, y+h, r);
+  c.arcTo(x, y+h, x, y, r); c.arcTo(x, y, x+w, y, r); c.closePath();
+}
+function vcard(c, W, H, a){
+  c.clearRect(0, 0, W, H);
+  vround(c, 3, 3, W-6, H-6, 20);
+  c.fillStyle = 'rgba(8,11,16,' + (a || 0.86) + ')'; c.fill();
+  c.strokeStyle = 'rgba(220,232,244,.28)'; c.lineWidth = 2; c.stroke();
+}
+function vchip(c, s, x, y){                       // a key name in a thin box, like the start screen
+  c.font = '400 19px ' + VFONT;
+  const sp = 'letterSpacing' in c;
+  if(sp) c.letterSpacing = '3px';
+  const w = c.measureText(s.toUpperCase()).width + 18;
+  if(sp) c.letterSpacing = '0px';
+  c.strokeStyle = 'rgba(220,232,244,.4)'; c.lineWidth = 1.5;
+  c.strokeRect(x + 0.5, y - 22.5, w, 31);
+  vText(c, s, x + 9, y, 19, '#f4f9fd', {sp:3});
+  return w;
+}
+
+/* wrist watch: clock, day, money, food, needs, objective + a needle */
+const wrist = vrPanel(512, 400, 0.15, 1003);
+wrist.mesh.position.set(0, 0.062, 0.055);
+wrist.mesh.rotation.x = -0.8;                     // face tilted up toward your eyes
+function vbar(c, x, y, label, f, col){
+  vText(c, label, x, y, 16, 'rgba(226,236,246,.6)', {sp:5});
+  c.fillStyle = 'rgba(226,236,246,.16)'; c.fillRect(x, y + 12, 200, 8);
+  c.fillStyle = col; c.fillRect(x, y + 12, 200*Math.max(0, Math.min(1, f)), 8);
+}
+function drawWrist(){
+  const c = wrist.c, W = wrist.W;
+  vcard(c, W, wrist.H, 0.9);
+  vText(c, clockEl.textContent || '--:--', 30, 84, 66, '#f4f9fd', {w:300, sp:4});
+  vText(c, 'day ' + LIFE.day, W-30, 50, 19, 'rgba(226,236,246,.6)', {a:'right', sp:5});
+  vText(c, '$' + Math.round(LIFE.money) + '   food ' + LIFE.groceries, W-30, 84, 21, '#f4f9fd', {a:'right', sp:3});
+  vbar(c, 30, 124, 'hunger', LIFE.hunger, 'rgba(233,190,120,.95)');
+  vbar(c, 282, 124, 'energy', LIFE.energy, 'rgba(150,200,235,.95)');
+  c.fillStyle = 'rgba(220,232,244,.16)'; c.fillRect(30, 168, W-60, 2);
+  vText(c, 'objective', 30, 202, 15, 'rgba(226,236,246,.45)', {sp:6});
+  const o = objState.cur;
+  const txt = o ? o.text : 'done. something else soon.';
+  vwrap(c, txt, 25, W-60).slice(0, 3).forEach((l, i)=>vText(c, l, 30, 240 + i*32, 25, '#f4f9fd', {up:false}));
+  const cy = 350;
+  if(o && o.pos){
+    vText(c, Math.round(P.pos.distanceTo(o.pos)) + ' m', 30, cy + 11, 30, '#f4f9fd', {sp:3, up:false});
+    const rel = Math.atan2(-(o.pos.x - P.pos.x), -(o.pos.z - P.pos.z)) - P.yaw;
+    c.save(); c.translate(W - 64, cy);
+    c.beginPath(); c.arc(0, 0, 31, 0, Math.PI*2);
+    c.strokeStyle = 'rgba(220,232,244,.35)'; c.lineWidth = 2; c.stroke();
+    c.rotate(-rel);
+    c.beginPath(); c.moveTo(0, -25); c.lineTo(11, 9); c.lineTo(0, 3); c.lineTo(-11, 9); c.closePath();
+    c.fillStyle = '#f4f9fd'; c.fill();
+    c.restore();
+  } else if(o && o.prog){
+    vText(c, o.prog(), 30, cy + 11, 27, '#f4f9fd', {sp:3, up:false});
+  }
+  wrist.tx.needsUpdate = true;
+}
+
+/* controls card, shown once when you arrive */
+const intro = vrPanel(1024, 700, 1.25, 1004);
+vrRig.add(intro.mesh);
+function drawIntro(){
+  const c = intro.c, W = intro.W, H = intro.H;
+  vcard(c, W, H, 0.92);
+  vText(c, 'liminal', W/2, 82, 46, '#f4f9fd', {a:'center', sp:20, w:300});
+  vText(c, 'how to move', W/2, 120, 17, 'rgba(226,236,246,.5)', {a:'center', sp:9});
+  const col = (x, title, rows)=>{
+    vText(c, title, x, 182, 17, 'rgba(226,236,246,.5)', {sp:8});
+    rows.forEach((r, i)=>{
+      const y = 232 + i*45;
+      const w = vchip(c, r[0], x, y);
+      vText(c, r[1], x + w + 16, y, 22, 'rgba(232,240,248,.86)', {up:false, sp:1});
+    });
+  };
+  col(64, 'on foot', [['left stick','walk where you look'],['click l-stick','run'],['right stick','turn'],
+                      ['a','use'],['b','jump'],['right trigger','flashlight'],['x','objective'],['left wrist','your watch']]);
+  col(560, 'in the car', [['a','get in / out'],['right trigger','gas'],['left trigger','brake / reverse'],
+                          ['left stick','steer'],['b','handbrake'],['x','headlights']]);
+  c.fillStyle = 'rgba(220,232,244,.16)'; c.fillRect(64, H-118, W-128, 2);
+  vText(c, 'y  —  pause menu  ·  settings  ·  recenter  ·  exit vr', W/2, H-74, 20, '#f4f9fd', {a:'center', sp:4});
+  vText(c, 'press a to begin', W/2, H-34, 16, 'rgba(226,236,246,.5)', {a:'center', sp:8});
+  intro.tx.needsUpdate = true;
+}
+function vrShowIntro(){
+  const yl = VR.headYawL, h = camera.position;
+  intro.mesh.position.set(h.x - Math.sin(yl)*1.7, h.y - 0.05, h.z - Math.cos(yl)*1.7);
+  intro.mesh.rotation.set(0, yl, 0);
+  drawIntro();
+  intro.mesh.visible = true;
+  VR.introAge = 0;
+}
+function vrHideIntro(){
+  intro.mesh.visible = false;
+  if(objState.cur) vrSay(objState.cur.text, 6000);
+}
+
+/* floating message line: say() and new objectives, lazily follows your gaze */
+const msg = vrPanel(1024, 150, 1.05, 1005);
+msg.mesh.rotation.order = 'YXZ';
+scene.add(msg.mesh);
+function vrSay(text, ms){
+  if(!VR.on) return;
+  const c = msg.c, W = msg.W, H = msg.H;
+  c.clearRect(0, 0, W, H);
+  const lines = vwrap(c, String(text).toUpperCase(), 30, W - 120).slice(0, 2);
+  vround(c, 20, 10, W-40, H-20, 18);
+  c.fillStyle = 'rgba(8,11,16,.72)'; c.fill();
+  lines.forEach((l, i)=>vText(c, l, W/2, (lines.length > 1 ? 64 : 86) + i*42, 30, '#f4f9fd', {a:'center', sp:5}));
+  msg.tx.needsUpdate = true;
+  if(VR.msgT <= 0) VR.msgYaw = P.yaw;
+  VR.msgT = (ms || 3000)/1000;
+}
+function vrObjective(){
+  if(!VR.on || !objState.cur) return;
+  vrBuzz('left', 0.3, 60);
+  if(intro.mesh.visible) return;                         // the card closes onto the objective
+  vrSay('new objective  ·  ' + objState.cur.text, 6000);
+}
+function vrSayObjective(){
+  const o = objState.cur;
+  if(!o){ vrSay('nothing to do. for now.', 3000); return; }
+  let t = o.text;
+  if(o.pos) t += '  ·  ' + Math.round(P.pos.distanceTo(o.pos)) + ' m';
+  else if(o.prog) t += '  ·  ' + o.prog();
+  vrSay(t, 5000);
+}
+
+/* "A · use" label floating over the thing you can use */
+const label = vrPanel(768, 110, 0.6, 1002);
+scene.add(label.mesh);
+function drawLabel(t){
+  const c = label.c, W = label.W, H = label.H;
+  c.clearRect(0, 0, W, H);
+  vround(c, 4, 8, W-8, H-16, 16);
+  c.fillStyle = 'rgba(8,11,16,.66)'; c.fill();
+  c.strokeStyle = 'rgba(235,243,250,.35)'; c.lineWidth = 2; c.stroke();
+  const w = vchip(c, 'a', 26, 66);
+  vText(c, t, 26 + w + 18, 66, 25, '#f4f9fd', {sp:4, max:W - w - 80});
+  label.tx.needsUpdate = true;
+  VR.labelText = t;
+}
+
+/* pause menu: point with the right hand, trigger to choose */
+const menu = vrPanel(800, 720, 0.95, 1006);
+scene.add(menu.mesh);
+const MENU = [
+  {id:'resume',   text:()=> 'resume'},
+  {id:'turn',     text:()=> 'turning  ·  ' + VR.turn},
+  {id:'vignette', text:()=> 'comfort vignette  ·  ' + VR.vignette},
+  {id:'height',   text:()=> 'height  ·  ' + VR.height},
+  {id:'recenter', text:()=> 'recenter'},
+  {id:'exit',     text:()=> 'exit vr'}
+];
+const MROW = {x:70, y:150, w:660, h:70, gap:14};
+function drawMenu(){
+  const c = menu.c, W = menu.W, H = menu.H;
+  vcard(c, W, H, 0.93);
+  vText(c, 'paused', W/2, 94, 34, '#f4f9fd', {a:'center', sp:16, w:300});
+  MENU.forEach((m, i)=>{
+    const y = MROW.y + i*(MROW.h + MROW.gap), hov = i === VR.menuHover;
+    c.fillStyle = hov ? 'rgba(226,236,246,.16)' : 'rgba(226,236,246,.04)';
+    c.fillRect(MROW.x, y, MROW.w, MROW.h);
+    c.strokeStyle = hov ? 'rgba(235,243,250,.8)' : 'rgba(220,232,244,.22)'; c.lineWidth = 2;
+    c.strokeRect(MROW.x + 1, y + 1, MROW.w - 2, MROW.h - 2);
+    vText(c, m.text(), W/2, y + 45, 24, m.id === 'exit' ? '#f2c4b8' : '#f4f9fd', {a:'center', sp:6});
+  });
+  vText(c, 'point with your right hand  ·  trigger to choose  ·  y to close', W/2, H-34, 15,
+       'rgba(226,236,246,.5)', {a:'center', sp:3});
+  menu.tx.needsUpdate = true;
+}
+const pointer = new THREE.Line(
+  new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0), new THREE.Vector3(0,0,-1)]),
+  new THREE.LineBasicMaterial({color:0xf4f9fd, transparent:true, opacity:0.7, fog:false, toneMapped:false, depthTest:false}));
+pointer.renderOrder = 1007; pointer.visible = false; pointer.frustumCulled = false;
+const pointerDot = new THREE.Mesh(new THREE.SphereGeometry(0.008, 10, 8),
+  new THREE.MeshBasicMaterial({color:0xffffff, fog:false, toneMapped:false, depthTest:false}));
+pointerDot.renderOrder = 1008; pointerDot.visible = false;
+scene.add(pointerDot);
+function vrMenu(open){
+  VR.paused = open;
+  if(open){
+    camera.getWorldPosition(_v1);
+    const y = P.yaw;
+    menu.mesh.position.set(_v1.x - Math.sin(y)*1.25, _v1.y - 0.08, _v1.z - Math.cos(y)*1.25);
+    menu.mesh.rotation.set(0, y, 0);
+    VR.menuHover = -1;
+    drawMenu();
+    if(intro.mesh.visible) intro.mesh.visible = false;
+  }
+  menu.mesh.visible = open;
+  pointer.visible = pointerDot.visible = false;
+  vrBuzz('left', 0.2, 30);
+}
+function vrMenuUpdate(select){
+  const ray = VR.ray.right || VR.ray.left;
+  let hov = -1;
+  if(ray){
+    _m1.identity().extractRotation(ray.matrixWorld);
+    vrCaster.ray.origin.setFromMatrixPosition(ray.matrixWorld);
+    vrCaster.ray.direction.set(0, 0, -1).applyMatrix4(_m1);
+    const hit = vrCaster.intersectObject(menu.mesh, false)[0];
+    if(hit && hit.uv){
+      const px = hit.uv.x*menu.W, py = (1 - hit.uv.y)*menu.H;
+      MENU.forEach((m, i)=>{
+        const y = MROW.y + i*(MROW.h + MROW.gap);
+        if(px > MROW.x && px < MROW.x + MROW.w && py > y && py < y + MROW.h) hov = i;
+      });
+      pointerDot.position.copy(hit.point);
+      pointer.scale.set(1, 1, hit.distance);
+    } else pointer.scale.set(1, 1, 2);
+    if(pointer.parent !== ray) ray.add(pointer);
+    pointer.visible = true;
+    pointerDot.visible = !!hit;
+  }
+  if(hov !== VR.menuHover){ VR.menuHover = hov; drawMenu(); if(hov >= 0) vrBuzz('right', 0.12, 15); }
+  if(select && hov >= 0) vrMenuDo(MENU[hov].id);
+}
+function vrMenuDo(id){
+  vrBuzz('right', 0.3, 30);
+  click();
+  if(id === 'resume'){ vrMenu(false); return; }
+  if(id === 'turn') VR.turn = VR.turn === 'snap' ? 'smooth' : 'snap';
+  if(id === 'vignette') VR.vignette = VR.vignette === 'on' ? 'off' : 'on';
+  if(id === 'height'){
+    VR.height = {auto:'seated', seated:'standing', standing:'auto'}[VR.height];
+    vrCalibrate();
+  }
+  if(id === 'recenter'){
+    vrCalibrate();
+    if(P.driving){ VR.carYaw = -VR.headYawL; VR.anchor.copy(camera.position); }
+    vrSay('recentered', 1800);
+  }
+  if(id === 'exit'){ if(VR.session) VR.session.end().catch(()=>{}); return; }
+  vrSave(); vrSyncChips(); drawMenu();
+}
+
+/* ---- head-locked veils: comfort vignette, night tint, black fades ------- */
+function vrVeilTex(){
+  const S = 256, cv = document.createElement('canvas'); cv.width = cv.height = S;
+  const c = cv.getContext('2d');
+  const g = c.createRadialGradient(S/2, S/2, S/2*0.30, S/2, S/2, S/2*0.60);
+  g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(255,255,255,1)');
+  c.fillStyle = g; c.fillRect(0, 0, S, S);
+  return new THREE.CanvasTexture(cv);
+}
+const veilGeo = new THREE.PlaneGeometry(1, 1);
+function vrVeil(color, map, order, extra){
+  const m = new THREE.Mesh(veilGeo, new THREE.MeshBasicMaterial(Object.assign({color, map, transparent:true,
+    opacity:1, depthTest:false, depthWrite:false, fog:false, toneMapped:false}, extra || {})));
+  m.position.z = -0.2; m.renderOrder = order; m.frustumCulled = false; m.visible = false;
+  camera.add(m);
+  return m;
+}
+const gradeVeil = vrVeil(0xffffff, null, 998, {blending:THREE.MultiplyBlending, premultipliedAlpha:true});
+gradeVeil.scale.set(3, 3, 1);
+const vigVeil = vrVeil(0x000000, vrVeilTex(), 999);
+const blackVeil = vrVeil(0x000000, null, 1010);
+blackVeil.scale.set(3, 3, 1);
+const gradeDay = new THREE.Color(1.0, 0.985, 0.955), gradeNight = new THREE.Color(0.80, 0.87, 1.0);
+
+/* ---- hands: a glove each, the flashlight in the right, the watch on the left */
+const gloveMat = new THREE.MeshStandardMaterial({color:0x15181d, roughness:0.8, metalness:0.05});
+const torchMat = new THREE.MeshStandardMaterial({color:0x1b1e23, roughness:0.45, metalness:0.6});
+const lensMat = new THREE.MeshBasicMaterial({color:0x2a2a26, fog:false});
+function makeHand(right){
+  const g = new THREE.Group();
+  const palm = new THREE.Mesh(new THREE.SphereGeometry(0.042, 14, 10), gloveMat);
+  palm.scale.set(0.85, 0.62, 1.35);
+  palm.position.set(right ? 0.008 : -0.008, -0.01, 0.025);
+  g.add(palm);
+  if(right){
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.13, 14), torchMat);
+    body.rotation.x = Math.PI/2; body.position.set(0, 0.006, -0.03);
+    const head = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.017, 0.04, 16), torchMat);
+    head.rotation.x = Math.PI/2; head.position.set(0, 0.006, -0.115);
+    const lens = new THREE.Mesh(new THREE.CircleGeometry(0.021, 16), lensMat);
+    lens.rotation.y = Math.PI; lens.position.set(0, 0.006, -0.136);
+    g.add(body, head, lens);
+  } else {
+    const strap = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.012, 0.05), torchMat);
+    strap.position.set(0, 0.052, 0.07); strap.rotation.x = -0.8;
+    g.add(strap);
+    g.add(wrist.mesh);
+    wrist.mesh.visible = true;
+  }
+  return g;
+}
+const handR = makeHand(true), handL = makeHand(false);
+for(let i=0; i<2; i++){
+  const ray = renderer.xr.getController(i), grip = renderer.xr.getControllerGrip(i);
+  ray.visible = grip.visible = false;
+  vrRig.add(ray); vrRig.add(grip);
+  ray.addEventListener('connected', e=>{
+    const h = e.data && e.data.handedness;
+    if(h !== 'left' && h !== 'right') return;
+    VR.src[h] = e.data; VR.ray[h] = ray; VR.grip[h] = grip; VR.prev[h] = [];
+    grip.add(h === 'right' ? handR : handL);
+  });
+  ray.addEventListener('disconnected', ()=>{
+    ['left','right'].forEach(h=>{
+      if(VR.ray[h] === ray){
+        VR.src[h] = VR.ray[h] = VR.grip[h] = null;
+        grip.remove(h === 'right' ? handR : handL);
+      }
+    });
+  });
+}
+function vrBuzz(hand, amount, ms){
+  if(!VR.on || !VR.session) return;
+  for(const s of VR.session.inputSources){
+    if(hand && s.handedness !== hand) continue;
+    const a = s.gamepad && s.gamepad.hapticActuators && s.gamepad.hapticActuators[0];
+    if(a && a.pulse){ try{ a.pulse(amount, ms); }catch(err){} }
+  }
+}
+
+/* ---- the car: a steering wheel that turns and a little dashboard -------- */
+const wheelSpin = new THREE.Group();
+const dash = vrPanel(512, 200, 0.30, 1002);
+function vrDressCar(){
+  if(VR.carDressed || !CAR.body) return;
+  VR.carDressed = true;
+  const col = new THREE.Group();
+  col.position.set(-0.42, 1.12, -0.52);            // top half shows above the dash
+  col.rotation.x = -0.6;
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.016, 8, 32), torchMat);
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.03, 14), torchMat);
+  hub.rotation.x = Math.PI/2;
+  const spokeA = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.022, 0.012), torchMat);
+  const spokeB = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.15, 0.012), torchMat);
+  spokeB.position.y = -0.075;
+  wheelSpin.add(rim, hub, spokeA, spokeB);
+  col.add(wheelSpin);
+  col.visible = false;
+  CAR.body.add(col);
+  VR.wheel = col;
+  dash.mesh.position.set(0.02, 1.2, -0.78);          // centre console, turned toward the driver
+  dash.mesh.rotation.set(-0.3, 0.45, 0, 'YXZ');
+  CAR.body.add(dash.mesh);
+}
+function drawDash(){
+  const c = dash.c, W = dash.W, H = dash.H;
+  vcard(c, W, H, 0.8);
+  vText(c, String(Math.round(Math.abs(CAR.speed)*3.6)), 34, 104, 78, '#f4f9fd', {w:300, sp:2});
+  vText(c, 'km/h', 34, 140, 17, 'rgba(226,236,246,.55)', {sp:6});
+  vText(c, CAR.lightsOn ? 'lights on' : 'lights off', W-30, 56, 17, CAR.lightsOn ? '#f6e7b8' : 'rgba(226,236,246,.5)', {a:'right', sp:5});
+  vText(c, CAR.speed < -0.2 ? 'reverse' : (VR.hand ? 'handbrake' : 'drive'), W-30, 92, 17, 'rgba(226,236,246,.7)', {a:'right', sp:5});
+  vText(c, 'a  out   ·   x  lights   ·   b  handbrake', W/2, H-24, 15, 'rgba(226,236,246,.5)', {a:'center', sp:3});
+  dash.tx.needsUpdate = true;
+}
+
+/* ---- per frame ---------------------------------------------------------- */
+function vrPad(h){ const s = VR.src[h]; return s && s.gamepad ? s.gamepad : null; }
+function vrBtns(h){
+  const g = vrPad(h), prev = VR.prev[h] || [], now = [], down = [];
+  if(!g) return {now, down, ax:0, ay:0, trig:0};
+  for(let i=0; i<g.buttons.length; i++){ now[i] = g.buttons[i].pressed; down[i] = now[i] && !prev[i]; }
+  VR.prev[h] = now;
+  return {now, down, ax:g.axes[2] || 0, ay:g.axes[3] || 0, trig:g.buttons[0] ? g.buttons[0].value : 0};
+}
+const vdz = v => Math.abs(v) < 0.15 ? 0 : (v - Math.sign(v)*0.15)/0.85;
+
+function vrCalibrate(){
+  const hy = camera.position.y;
+  if(VR.height === 'standing' && VR.floor) VR.offY = 0;
+  else if(VR.height === 'seated' && VR.floor) VR.offY = 0.45;
+  else VR.offY = 1.68 - hy;               // auto: wherever your head is now becomes 1.68 m
+}
+function vrTurn(ax, dt){
+  VR.turning = 0;
+  if(VR.turn === 'snap'){
+    if(!VR.turnLatch && Math.abs(ax) > 0.65){
+      VR.turnLatch = true;
+      const d = -Math.sign(ax)*Math.PI/6;
+      if(P.driving) VR.carYaw += d; else VR.yaw += d;
+      vrBuzz('right', 0.1, 18);
+    }
+    if(Math.abs(ax) < 0.3) VR.turnLatch = false;
+  } else {
+    const a = vdz(ax);
+    if(a){
+      const d = -a*2.0*dt;
+      if(P.driving) VR.carYaw += d; else VR.yaw += d;
+      VR.turning = Math.abs(a);
+    }
+  }
+}
+
+/* start of frame: read the head and both controllers */
+function vrPre(dt){
+  VR.frameN++;
+  if(!VR.foveated && VR.session && VR.session.renderState.baseLayer){
+    VR.foveated = true;
+    const bl = VR.session.renderState.baseLayer;
+    if('fixedFoveation' in bl) bl.fixedFoveation = 1;
+  }
+  // the head pose is local to the rig; refresh it now so this frame's logic uses this frame's head
+  vrRig.updateMatrixWorld(true);
+  renderer.xr.getCamera(camera);
+  const e = camera.matrixWorld.elements;
+  P.yaw = Math.atan2(e[8], e[10]);
+  P.pitch = Math.asin(Math.max(-1, Math.min(1, -e[9])));
+  VR.headYawL = P.yaw - vrRig.rotation.y;
+
+  if(!VR.calibrated && VR.frameN > 8){
+    VR.calibrated = true;
+    vrCalibrate();
+    VR.yaw = VR.startYaw - VR.headYawL;                    // keep facing the way you faced on screen
+    if(P.driving){ VR.carYaw = -VR.headYawL; VR.anchor.copy(camera.position); }
+    vrShowIntro();
+  }
+  if(P.driving !== VR.wasDriving){
+    if(P.driving){ VR.carYaw = -VR.headYawL; VR.anchor.copy(camera.position); }
+    else { VR.yaw = CAR.heading + VR.carYaw; VR.headPrev = null; }
+    VR.wasDriving = P.driving;
+  }
+  // real walking: your physical steps move you through the world (walls still stop you)
+  if(!P.driving){
+    const h = camera.position;
+    if(VR.headPrev){
+      const dx = h.x - VR.headPrev.x, dz = h.z - VR.headPrev.z;
+      if(dx*dx + dz*dz < 0.25){
+        const y = vrRig.rotation.y, c = Math.cos(y), s = Math.sin(y);
+        P.pos.x += dx*c + dz*s;
+        P.pos.z += -dx*s + dz*c;
+      }
+    } else VR.headPrev = new THREE.Vector3();
+    VR.headPrev.copy(h);
+  }
+
+  const L = vrBtns('left'), R = vrBtns('right');
+  VR.ix = VR.iz = 0; VR.hand = VR.brake = false;
+
+  if(L.down[5]) vrMenu(!VR.paused);
+  if(VR.paused){
+    vrMenuUpdate(!!R.down[0]);
+    if(R.down[5]) vrMenu(false);
+    return;
+  }
+  if(intro.mesh.visible){
+    VR.introAge += dt;
+    const any = R.down[0] || R.down[4] || R.down[5] || L.down[0] || L.down[4];
+    if(VR.introAge > 22 || (any && VR.introAge > 0.8)) vrHideIntro();
+    if(any) return;                                        // that press only closes the card
+  }
+
+  vrTurn(R.ax, dt);
+  if(!P.driving){
+    const sx = vdz(L.ax), sy = vdz(L.ay);
+    VR.ix = sx; VR.iz = -sy;
+    if(L.down[3]) VR.run = !VR.run;
+    if(Math.hypot(sx, sy) < 0.1){ VR.idle += dt; if(VR.idle > 0.45) VR.run = false; } else VR.idle = 0;
+    if(R.down[0]){ toggleFlash(); vrBuzz('right', 0.25, 30); }
+    if(R.down[4]){ if(curAct) vrBuzz('right', 0.35, 50); actPressed = true; }
+    if(R.down[5]) wantJump = true;
+    if(L.down[4]) vrSayObjective();
+  } else {
+    const gas = R.trig > 0.05 ? R.trig : 0, brk = L.trig > 0.05 ? L.trig : 0;
+    VR.iz = gas - brk;
+    VR.ix = vdz(L.ax);
+    VR.hand = !!R.now[5];
+    VR.brake = brk > 0.15;
+    VR.run = false;
+    if(L.down[4]){ CAR.lightsOn = !CAR.lightsOn; click(); vrBuzz('left', 0.25, 30); }
+    if(R.down[4]){ actPressed = true; vrBuzz('right', 0.35, 50); }
+  }
+}
+
+/* after the simulation: put the rig where the body is, then dress the view */
+function vrPlace(dt, nightAmt){
+  let yaw, px, pz, fy, ax, az;
+  if(P.driving){
+    yaw = CAR.heading + VR.carYaw;
+    const c = Math.cos(CAR.heading), s = Math.sin(CAR.heading);
+    px = CAR.x + c*(-0.42) + (-s)*0.15;                    // driver's seat
+    pz = CAR.z + (-s)*(-0.42) + (-c)*0.15;
+    fy = CAR.y + 1.30 - 1.68;
+    ax = VR.anchor.x; az = VR.anchor.z;                   // leaning still moves your head
+  } else {
+    yaw = VR.yaw; px = P.pos.x; pz = P.pos.z; fy = P.pos.y;
+    ax = camera.position.x; az = camera.position.z;
+  }
+  const c = Math.cos(yaw), s = Math.sin(yaw);
+  vrRig.rotation.set(0, yaw, 0);
+  vrRig.position.set(px - (ax*c + az*s), fy + VR.offY, pz - (-ax*s + az*c));
+  vrRig.updateMatrixWorld(true);
+  camera.getWorldPosition(_v1);
+
+  // comfort vignette: stick walking, running, smooth turning and car turns
+  let vt = 0;
+  if(P.driving){
+    const sp = Math.abs(CAR.speed);
+    vt = Math.min(1, Math.abs(CAR.steer)*Math.min(1, sp/5)*0.95 + sp/19*0.22);
+  } else {
+    const hs = Math.hypot(P.vel.x, P.vel.z);
+    if(hs > 0.6) vt = hs > 4.2 ? 0.6 : 0.36;
+  }
+  vt = Math.max(vt, VR.turning*0.7);
+  if(VR.vignette === 'off' || VR.paused) vt = 0;
+  VR.vig += (vt - VR.vig)*Math.min(1, (vt > VR.vig ? 6 : 3)*dt);
+  vigVeil.visible = VR.vig > 0.02;
+  if(vigVeil.visible){
+    const hole = 0.2*Math.tan((75 - 40*VR.vig)*Math.PI/180);
+    const size = hole/0.30*2;
+    vigVeil.scale.set(size, size, 1);
+  }
+  // fades (sleep, work, the first frames) and the night tint
+  const bt = Math.max(blackEl.classList.contains('on') ? 1 : 0, VR.calibrated ? 0 : 1, 1 - fadeIn);
+  VR.black += (bt - VR.black)*Math.min(1, 3.2*dt);
+  if(!VR.calibrated) VR.black = 1;
+  blackVeil.visible = VR.black > 0.004;
+  blackVeil.material.opacity = Math.min(1, VR.black);
+  gradeVeil.visible = true;
+  gradeVeil.material.color.copy(gradeDay).lerp(gradeNight, nightAmt).convertSRGBToLinear();
+
+  // message line
+  if(VR.msgT > 0){
+    VR.msgT -= dt;
+    let d = P.yaw - VR.msgYaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+    VR.msgYaw += d*Math.min(1, 2.2*dt);
+    msg.mesh.position.set(_v1.x - Math.sin(VR.msgYaw)*1.6, _v1.y - 0.34, _v1.z - Math.cos(VR.msgYaw)*1.6);
+    msg.mesh.rotation.set(-0.2, VR.msgYaw, 0);
+    msg.mesh.material.opacity = Math.min(1, VR.msgT*2.5);
+  }
+  msg.mesh.visible = VR.msgT > 0 && !intro.mesh.visible && !VR.paused;
+
+  // "a · use" over the nearest usable thing
+  let lp = null;
+  if(curAct && !P.driving && !busy && !VR.paused){
+    if(curAct.pos) lp = _v2.copy(curAct.pos).setY(curAct.pos.y + 0.55);
+    else if(curAct.run === enterCar) lp = _v2.set(CAR.x, CAR.y + 2.05, CAR.z);
+  }
+  if(lp){
+    const t = curAct.label();
+    if(t !== VR.labelText) drawLabel(t);
+    label.mesh.position.copy(lp);
+    label.mesh.rotation.set(0, Math.atan2(_v1.x - lp.x, _v1.z - lp.z), 0);
+  }
+  label.mesh.visible = !!lp;
+
+  // car: wheel, dashboard, a light engine hum in your hands
+  if(VR.wheel){
+    VR.wheel.visible = true;
+    wheelSpin.rotation.z = CAR.steer*2.4;
+  }
+  dash.mesh.visible = P.driving;
+  if(P.driving && (VR.dashT -= dt) <= 0){ VR.dashT = 0.15; drawDash(); }
+  if(P.driving && Math.abs(CAR.speed) > 0.8 && !VR.paused && (VR.humT -= dt) <= 0){
+    VR.humT = 0.16;
+    vrBuzz(null, 0.03 + Math.min(1, Math.abs(CAR.speed)/19)*0.07, 80);
+  }
+
+  // watch + torch lens
+  if((VR.wristT -= dt) <= 0){ VR.wristT = 0.2; drawWrist(); }
+  const fl = Math.min(1, flashLevel);
+  lensMat.color.setRGB(0.16 + fl*0.84, 0.16 + fl*0.78, 0.15 + fl*0.62);
+}
+
+/* ---- enter / leave ------------------------------------------------------ */
+function enterVR(){
+  if(VR.on || VR.starting || !navigator.xr) return;
+  VR.starting = true;
+  navigator.xr.requestSession('immersive-vr', {optionalFeatures:['local-floor', 'bounded-floor']})
+  .then(async session=>{
+    try{ await session.requestReferenceSpace('local-floor'); VR.floor = true; }
+    catch(err){ VR.floor = false; }
+    renderer.xr.setReferenceSpaceType(VR.floor ? 'local-floor' : 'local');
+    session.addEventListener('end', onVREnd);
+    session.addEventListener('visibilitychange', ()=>{
+      if(VR.on && session.visibilityState !== 'visible' && !VR.paused) vrMenu(true);
+    });
+    await renderer.xr.setSession(session);
+    VR.session = session;
+    VR.saved = {enc:renderer.outputEncoding, tm:renderer.toneMapping, ex:renderer.toneMappingExposure};
+    renderer.setRenderTarget(null);
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = VR_EXPO;
+    vrRig.add(camera);
+    camera.position.set(0, 0, 0); camera.rotation.set(0, 0, 0);
+    vrDressCar();
+    try{ renderer.compile(scene, camera); }catch(err){}   // build every shader now, not mid-walk
+    Object.assign(VR, {on:true, starting:false, calibrated:false, frameN:0, foveated:false, black:1, vig:0,
+                       yaw:P.yaw, startYaw:P.yaw, carYaw:0, headPrev:null, wasDriving:P.driving,
+                       paused:false, msgT:0, labelText:'', run:false});
+    VR.anchor.set(0, 0, 0);
+    releaseLook();
+    held = false;
+    veilEl.classList.add('gone');
+  })
+  .catch(err=>{
+    VR.starting = false;
+    console.warn('vr session failed', err);
+    vrBackToVeil('vr could not start');
+  });
+}
+function onVREnd(){
+  VR.on = false; VR.starting = false; VR.session = null; VR.paused = false;
+  if(VR.saved){
+    renderer.outputEncoding = VR.saved.enc;
+    renderer.toneMapping = VR.saved.tm;
+    renderer.toneMappingExposure = VR.saved.ex;
+  }
+  renderer.shadowMap.autoUpdate = true;
+  vrRig.remove(camera);
+  [intro, msg, label, menu, dash].forEach(p=>{ p.mesh.visible = false; });
+  pointer.visible = pointerDot.visible = false;
+  if(VR.wheel) VR.wheel.visible = false;
+  VR.hand = VR.brake = false; VR.ix = VR.iz = 0;
+  P.pitch = 0;
+  resize();
+  vrBackToVeil('paused');
+}
+function vrBackToVeil(text){
+  if(!started) return;
+  held = true;
+  setProgress(1, text);
+  vrBtn.textContent = 'back into vr';
+  enterBtn.textContent = 'continue on screen';
+  veilEl.classList.remove('gone');
+  releaseLook();
+}
+
+/* start screen: show the vr door and settings only where a headset can open */
+function vrSyncChips(){
+  document.querySelectorAll('.vset b').forEach(b=>b.classList.toggle('on', VR[b.dataset.k] === b.dataset.v));
+}
+document.querySelectorAll('.vset b').forEach(b=>b.addEventListener('click', e=>{
+  e.stopPropagation();
+  VR[b.dataset.k] = b.dataset.v;
+  vrSave(); vrSyncChips();
+}));
+vrSyncChips();
+if(navigator.xr && navigator.xr.isSessionSupported){
+  navigator.xr.isSessionSupported('immersive-vr').then(ok=>{
+    if(!ok || (IS_TOUCH && !IS_HEADSET)) return;
+    VR.supported = true;
+    document.body.classList.add('vrcap');
+    enterBtn.textContent = 'enter on screen';
+  }).catch(()=>{});
+}
+
+
+/* ============================================================
    LOOP
    ============================================================ */
 const clockEl = document.getElementById('clock');
@@ -2735,6 +3558,7 @@ const fwd = new THREE.Vector3(), right = new THREE.Vector3();
 let flashLevel = 0;
 
 function resize(){
+  if(VR.on) return;                // the headset owns the size while presenting
   camera.aspect = innerWidth/innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
@@ -2742,11 +3566,14 @@ function resize(){
 }
 addEventListener('resize', resize);
 
-function frame(now){
-  requestAnimationFrame(frame);
+function frame(){
+  const now = performance.now();
   let dt = Math.min((now-last)/1000, 0.06);
   last = now;
   const time = now*0.001;
+  const rdt = dt;                               // real time, for overlays that run while paused
+  if(VR.on) vrPre(rdt);
+  if(held || VR.paused) dt = 0;                 // start screen back up, or the vr pause menu
 
   /* ---- sun position ---- */
   if(started) dayT = (dayT + dt/CYCLE) % 1;
@@ -2798,9 +3625,10 @@ function frame(now){
   if(keys['a'] || keys['arrowleft'])  ix -= 1;
   if(keys['d'] || keys['arrowright']) ix += 1;
   ix += move.x; iz += move.y;
+  if(VR.on){ ix += VR.ix; iz += VR.iz; }
   const mag = Math.hypot(ix, iz);
   if(mag > 1){ ix /= mag; iz /= mag; }
-  const sprint = running || keys['shift'];
+  const sprint = running || keys['shift'] || (VR.on && VR.run);
 
   fwd.set(-Math.sin(P.yaw), 0, -Math.cos(P.yaw));
   right.set(Math.cos(P.yaw), 0, -Math.sin(P.yaw));
@@ -2861,7 +3689,9 @@ function frame(now){
   const bobY = Math.sin(P.bob)*0.045*Math.min(P.bobAmt/3.2, 1);
   const bobX = Math.cos(P.bob*0.5)*0.035*Math.min(P.bobAmt/3.2, 1);
 
-  if(P.driving){
+  if(VR.on){
+    vrPlace(rdt, 1 - dayF);                      // the headset is the camera: no bob, no roll
+  } else if(P.driving){
     const c = Math.cos(CAR.heading), sn = Math.sin(CAR.heading);
     const rx = c, rz = -sn, fxv = -sn, fzv = -c;
     camera.position.set(
@@ -2872,10 +3702,12 @@ function frame(now){
   } else {
     camera.position.set(P.pos.x + bobX*0.4, P.pos.y + P.height + bobY, P.pos.z);
   }
-  camera.rotation.set(0,0,0);
-  camera.rotateY(P.yaw);
-  camera.rotateX(P.pitch);
-  camera.rotateZ(bobX*0.09);
+  if(!VR.on){
+    camera.rotation.set(0,0,0);
+    camera.rotateY(P.yaw);
+    camera.rotateX(P.pitch);
+    camera.rotateZ(bobX*0.09);
+  }
 
   /* ---- flashlight ---- */
   if(P.driving) flashOn = false;
@@ -2883,9 +3715,19 @@ function frame(now){
   const flick = 0.93 + 0.07*Math.sin(time*23.0) + 0.03*Math.sin(time*7.3);
   flash.intensity = flashLevel * 3.5 * flick;
   flash.visible = flashLevel > 0.01;
-  flash.position.copy(camera.position).addScaledVector(right, 0.16).addScaledVector(new THREE.Vector3(0,1,0), -0.1);
-  const dir = new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion);
-  flash.target.position.copy(camera.position).addScaledVector(dir, 12);
+  if(VR.on && VR.ray.right){
+    // in vr the torch is in your right hand: point it
+    VR.ray.right.getWorldPosition(flash.position);
+    VR.ray.right.getWorldQuaternion(_q1);
+    flash.target.position.copy(flash.position).addScaledVector(_v2.set(0,0,-1).applyQuaternion(_q1), 12);
+  } else if(VR.on){
+    camera.getWorldPosition(flash.position);
+    flash.target.position.copy(flash.position).addScaledVector(fwd, 12);
+  } else {
+    flash.position.copy(camera.position).addScaledVector(right, 0.16).addScaledVector(new THREE.Vector3(0,1,0), -0.1);
+    const dir = new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion);
+    flash.target.position.copy(camera.position).addScaledVector(dir, 12);
+  }
   flash.target.updateMatrixWorld();
 
   /* ---- interior lights + window glow ---- */
@@ -2935,6 +3777,16 @@ function frame(now){
   updateObjectives(dt, hs*dt, hs, time);
 
   /* ---- render ---- */
+  fadeIn += ((started?1:0) - fadeIn) * Math.min(1, 1.1*dt);
+  if(!rtScene) return;                          // still booting
+  if(VR.on){
+    // straight to the headset: tone mapping + gamma happen in the materials
+    renderer.toneMappingExposure = VR_EXPO * (1.02 + nightAmt*0.34);
+    renderer.shadowMap.autoUpdate = false;
+    renderer.shadowMap.needsUpdate = (VR.frameN % 2 === 0);   // shadows at half rate
+    renderer.render(scene, camera);
+    return;
+  }
   renderer.setRenderTarget(rtScene);
   renderer.clear();
   renderer.render(scene, camera);
@@ -2957,7 +3809,6 @@ function frame(now){
   blurMat.uniforms.uDir.value.set(0,1.7);
   pass(blurMat, rtBlurB);
 
-  fadeIn += ((started?1:0) - fadeIn) * Math.min(1, 1.1*dt);
   compMat.uniforms.tD.value = rtScene.texture;
   compMat.uniforms.tB.value = rtBlurB.texture;
   compMat.uniforms.uRes.value.set(rtScene.width, rtScene.height);
@@ -2971,7 +3822,12 @@ function frame(now){
   compMat.uniforms.uFlicker.value = 1.0 + 0.006*Math.sin(time*31.0);
   pass(compMat, null);
 }
-requestAnimationFrame(frame);
+// one bad frame must not stop the loop (the old requestAnimationFrame chain survived that too)
+let frameErr = false;
+renderer.setAnimationLoop(()=>{
+  try{ frame(); }
+  catch(err){ if(!frameErr){ frameErr = true; console.error(err); } }
+});
 
 })();
 </script>
