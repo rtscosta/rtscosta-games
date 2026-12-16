@@ -189,7 +189,24 @@
         "Meta Quest (VR)"
       ],
       "applicationCategory": "Game"
-    }
+    },
+    {
+      "@type": "VideoGame",
+      "position": 12,
+      "name": "GLOAM",
+      "url": "https://chatstupidity.com/gloam.html",
+      "image": "https://chatstupidity.com/img/gloam.png",
+      "description": "A lantern-lit social deduction game where impostors sabotage the ship, extinguish lights and lie their way through meetings while crewmates complete chores and hunt the Gloam.",
+      "gamePlatform": [
+        "Web Browser",
+        "Desktop"
+      ],
+      "applicationCategory": "Game",
+      "genre": [
+        "Social Deduction",
+        "Strategy"
+      ]
+    }    
   ]
 }
 </script>
@@ -349,6 +366,7 @@ header{
 .liminal{background:linear-gradient(135deg,#B8E6FF,#9BF57A);}
 .deepfield{background:linear-gradient(135deg,#DFF6FF,#7DB7D8);}
 .updraft{ background:linear-gradient(135deg,#FFB347,#FF7043);}
+.gloam{ background:linear-gradient(135deg,#D9A441,#6FB7A5);}
 
 /* diagonal corner banner (SLING: playable in VR) */
 .vr-ribbon{
@@ -863,6 +881,44 @@ footer{
 
 <section class="games" id="games">
 
+  <a href="gloam.html"
+    class="card large gloam"
+    onclick="trackGameClick('GLOAM')">
+
+    <div class="badge">TRUST NOBODY</div>
+
+    <div class="card-content">
+
+      <img
+        class="game-image"
+        src="img/gloam.png"
+        alt="GLOAM">
+
+      <h2>GLOAM</h2>
+
+      <p>
+        Put out the lanterns. Sabotage the ship.
+        Lie about it. Try to look innocent.
+      </p>
+
+      <div class="play">
+        Start Lying →
+      </div>
+
+      <div
+        class="share-game-button"
+        role="button"
+        tabindex="0"
+        aria-label="Share GLOAM"
+        onclick="openShareMenu(event, 'gloam')"
+        onkeydown="handleShareKey(event, 'gloam')">
+        SHARE GAME ↗
+      </div>
+
+    </div>
+
+  </a>
+
   <a href="updraft.html"
     class="card large updraft"
     onclick="trackGameClick('Updraft: Golden Hour')">
@@ -1376,6 +1432,12 @@ let lastMessages = {};
 const MAIN_SHARE_URL = "https://chatstupidity.com/";
 
 const gameShareData = {
+  gloam: {
+    title: "GLOAM",
+    description: "Put out the lanterns. Sabotage the ship. Lie about it. Try to look innocent.",
+    image: "img/gloam.png",
+    shareUrl: "https://chatstupidity.com/share-gloam.html"
+  },  
   liminal: {
     title: "!!!!!!!",
     description: "Walk around. Enter the houses. Wait for night. Something feels wrong.",
