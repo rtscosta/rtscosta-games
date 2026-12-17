@@ -1440,7 +1440,7 @@ const Main={last:0,acc:0,fps:60,ft:0,
   fatal(e){let d=$('#load');if(!d){d=el('div');d.id='load';document.body.append(d);}d.className='err';d.innerHTML=`<h2>The lamps went out</h2><p>Something broke and the game can’t continue.</p><pre>${esc(String(e&&e.message||e))}</pre><button onclick="location.reload()">Start again</button>`;if(window.console)console.error(e);}
 };
 // ---------- playing with friends: nothing here loads until the button is pressed ----------
-const Friends={code:(/^#room=([A-HJKMNP-Z2-9]{6})$/i.exec(location.hash)||[])[1]||'',busy:false,
+const Friends={code:(/^#room=([A-Z0-9]{6})$/i.exec(location.hash)||[])[1]||'',busy:false,
   get on(){return !!this.code||/[?&]friends=1(&|$)/.test(location.search);},
   async open(){if(this.busy)return;this.busy=true;try{if(!window.GLOAM_MP){UI.toast('Opening the harbour...');for(const f of['firebase-config.js','gloam-mp.js'])await new Promise((ok,no)=>{const s=document.createElement('script');s.src=f;s.onload=ok;s.onerror=()=>no(new Error('Could not load '+f));document.head.append(s);});}UI.toastClear();window.GLOAM_MP.open(this.code);}catch(e){console.error(e);UI.toast('Playing with friends is not available right now.','alarm');}finally{this.busy=false;}}
 };

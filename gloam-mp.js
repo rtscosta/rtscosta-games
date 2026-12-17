@@ -8,8 +8,9 @@ const {Game,Ship,Nav,Main,UI,Muster,Eject,Input,Snd,Cam,R,Settings,Profile,Store
 const {$,$$,el,esc,clamp,lerp,rnd,pick,faceTo,mkAgent,makeTasks,updatePlayer,updatePet,gait,portrait,drawKeeper,COLORS,COS,PLAYER_LINES,MW,MH,T,R_BODY,pathLen}=X;
 
 const MIN=4,MAX=8,TALK=60,VOTE=30,INTRO=4.6,KILL_START=15,KILL_AFTER=12,BELL=15,CHORES=7;
-const SEND=200,DELAY=260,GRACE=20000,LIFE=7200000,SPEED=172;
-const ABC='ABCDEFGHJKMNPQRSTUVWXYZ23456789',CODE=/^[A-HJKMNP-Z2-9]{6}$/,NAME=/^[A-Za-z0-9][A-Za-z0-9 _-]{0,11}$/;
+const SEND=200,DELAY=260,GRACE=20000,STALE=65000,LIFE=7200000,SPEED=172;
+// random codes skip letters that look alike; people may type any they like
+const ABC='ABCDEFGHJKMNPQRSTUVWXYZ23456789',CODE=/^[A-Z0-9]{6}$/,NAME=/^[A-Za-z0-9][A-Za-z0-9 _-]{0,11}$/;
 const local=/^(localhost|127\.0\.0\.1)$/.test(location.hostname),EMU=local&&/[?&]emu=1(&|$)/.test(location.search);
 
 // ---------- small helpers ----------
@@ -21,7 +22,7 @@ const int=(v,hi)=>Number.isInteger(v)&&v>=0&&v<=hi?v:0;
 const cleanAp=a=>{a=a||{};const o={color:int(a.color,COLORS.length-1)};for(const k in COS)o[k]=int(a[k],COS[k].length-1);return o;};
 const has=(o,k)=>!!o&&Object.prototype.hasOwnProperty.call(o,k);
 const session={get(){try{return sessionStorage.getItem('gloam.room')||'';}catch(e){return'';}},set(v){try{v?sessionStorage.setItem('gloam.room',v):sessionStorage.removeItem('gloam.room');}catch(e){}}};
-const quiet=p=>{p&&p.catch&&p.catch(()=>{});return p;};
+const quiet=p=>p&&p.catch?p.catch(()=>{}):p;
 
 let fb=null,db=null,uid=null,offset=0,online=false;
 let S=null;      // the room this browser is in
@@ -67,24 +68,38 @@ function home(code,err){
     <label for="mpr">Room code</label><input id="mpr" class="cd" maxlength="6" spellcheck="false" autocapitalize="characters" value="${c}" placeholder="------">
     <button type="submit" id="mpj" class="${c?'go':''}">Join room</button><p class="mperr" role="alert">${esc(err||'')}</p>
     ${c?'<button type="button" id="mpc">Create a new room instead</button>':''}<p class="hint">4 to 8 players. Roles are dealt at random.</p></form></div>`);
-  const say=s=>{const p=$('.mperr');if(p)p.textContent=s;},busy=b=>$$('.mpf button').forEach(q=>q.disabled=b);
-  const run=async fn=>{const n=cleanName($('#mpn').value);if(!NAME.test(n))return say('Type a nickname first. Letters and numbers only.');$('#mpn').value=n;Profile.name=n;Store.set('profile',Profile);say('Connecting...');busy(true);
-    try{await connect();await fn(n);}catch(e){if(!e.friendly)console.error(e);say(e.friendly||'Could not reach the server. Check your connection and try again.');busy(false);}};
-  $('#mpc').onclick=()=>run(create);
-  $('.mpf').onsubmit=e=>{e.preventDefault();const k=$('#mpr').value.trim().toUpperCase();if(!CODE.test(k))return say('A room code has 6 letters and numbers.');run(n=>join(k,n));};
-  $('#mpr').oninput=e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'');};
+  const nick=()=>{const n=cleanName($('#mpn').value);if(!NAME.test(n)){tell('Type a nickname first. Letters and numbers only.');return'';}$('#mpn').value=n;Profile.name=n;Store.set('profile',Profile);return n;};
+  $('#mpc').onclick=()=>{const n=nick();if(n)choose(n,c);};
+  $('.mpf').onsubmit=e=>{e.preventDefault();const k=$('#mpr').value.trim().toUpperCase();if(!CODE.test(k))return tell('A room code has 6 letters or numbers.');const n=nick();if(n)attempt(()=>join(k,n));};
+  $('#mpr').oninput=tidy;
   UI.bindBack(()=>UI.menu());
+}
+const tell=s=>{const p=$('.mperr');if(p)p.textContent=s;},tidy=e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'');};
+async function attempt(fn){const busy=b=>$$('.mpf button').forEach(q=>q.disabled=b);tell('Connecting...');busy(true);
+  try{await connect();await fn();}catch(e){if(!e.friendly)console.error(e);tell(e.friendly||'Could not reach the server. Check your connection and try again.');busy(false);}}
+// second step for the host: keep the random code or type one
+function choose(name,invited){
+  UI.show('mp',`<div class="sheet slim"><header><h2>Create a room</h2>${UI.back()}</header><form class="mpf" autocomplete="off">
+    <label for="mpk">Room code</label><input id="mpk" class="cd" maxlength="6" spellcheck="false" autocapitalize="characters" value="${newCode()}">
+    <button type="button" id="mprand">Random code</button><p class="hint">Keep this code or type your own: 6 letters or numbers. Random codes are harder for strangers to guess.</p>
+    <button type="submit" class="go" id="mpo">Create room</button><p class="mperr" role="alert"></p></form></div>`);
+  const k=$('#mpk');k.oninput=e=>{tidy(e);tell('');};$('#mprand').onclick=()=>{k.value=newCode();tell('');};
+  $('.mpf').onsubmit=e=>{e.preventDefault();const code=k.value.trim().toUpperCase();if(!CODE.test(code))return tell('A room code needs exactly 6 letters or numbers.');attempt(()=>create(name,code));};
+  UI.bindBack(()=>home(invited));
 }
 const oops=s=>Object.assign(new Error(s),{friendly:s});
 const myPlayer=(slot,name)=>({slot:String(slot),name,ap:cleanAp(Profile),ready:false,on:true});
 
-async function create(name){
+async function create(name,code){
+  const taken=()=>oops(`Room ${code} already exists. Type another code or use a random one.`),look=async()=>(await fb.get(fb.ref(db,`rooms/${code}/meta`))).val();
   const old=(await fb.get(fb.ref(db,'owners/'+uid))).val();
   if(old)await quiet(fb.remove(fb.ref(db,'rooms/'+old)));
-  for(let n=0;n<4;n++){const code=newCode();
-    try{await fb.update(fb.ref(db),{[`owners/${uid}`]:code,[`rooms/${code}/meta`]:{host:uid,created:fb.serverTimestamp(),open:true},[`rooms/${code}/slots/0`]:uid,[`rooms/${code}/players/${uid}`]:Object.assign(myPlayer(0,name),{ready:true}),[`rooms/${code}/state`]:{phase:'lobby',match:0,mn:0}});}
-    catch(e){if(n===3)throw e;continue;}
-    return enter(code,true,false);}
+  const there=await look();
+  // a room nobody is running any more gives its code back
+  if(there){if(now()>there.created+LIFE||(there.off&&now()-there.off>STALE))await quiet(fb.remove(fb.ref(db,'rooms/'+code)));else throw taken();}
+  try{await fb.update(fb.ref(db),{[`owners/${uid}`]:code,[`rooms/${code}/meta`]:{host:uid,created:fb.serverTimestamp(),open:true},[`rooms/${code}/slots/0`]:uid,[`rooms/${code}/players/${uid}`]:Object.assign(myPlayer(0,name),{ready:true}),[`rooms/${code}/state`]:{phase:'lobby',match:0,mn:0}});}
+  catch(e){if(await look())throw taken();throw e;} // somebody else was quicker
+  enter(code,true,false);
 }
 async function join(code,name){
   for(let n=0;n<4;n++){
